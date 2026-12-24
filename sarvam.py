@@ -1,4 +1,5 @@
 """Everything that talks to Sarvam."""
+import difflib
 import json
 import os
 import re
@@ -48,11 +49,12 @@ def hear(clips, language):
 
 
 def translate(text, source, target):
+    # "modern-colloquial" mixes in English words, which many grandparents would find odd.
     if source == target:
         return text
     return client().text.translate(
         input=text, source_language_code=source, target_language_code=target,
-        mode="modern-colloquial", model="mayura:v1",
+        mode="classic-colloquial", model="mayura:v1",
     ).translated_text
 
 
@@ -122,7 +124,9 @@ def write_letter(family, turns):
                 f"people: each person they mentioned, with who they are in {mine}. Empty if none.\n"
                 f"ask_next: one specific question in {mine} that {family['asker']} could ask on their next phone "
                 "call, about something left untold.")},
-            {"role": "user", "content": _transcript(turns)},
+            {"role": "user", "content": (
+                f"{_transcript(turns)}\n\nWrite title, story, quote_meaning, ask_next and every 'who' in {mine}, "
+                f"translating from {theirs} where needed. Only quote stays in {theirs}.")},
         ],
         response_format={"type": "json_schema",
                          "json_schema": {"name": "letter", "strict": True, "schema": LETTER_SCHEMA}},
@@ -134,13 +138,43 @@ def write_letter(family, turns):
         raise Unclear from error
     if not letter["title"].strip() or not letter["story"].strip():
         raise Unclear
+    source, target = family["elder_lang"], family["asker_lang"]
+    for field in ("title", "story", "ask_next"):
+        if not in_script(letter[field], target):  # the model sometimes answers in the wrong language
+            letter[field] = "\n\n".join(
+                translate(part[:950], source, target) for part in letter[field].split("\n") if part.strip())
     if not _was_said(letter["quote"], turns):
-        letter["quote"] = letter["quote_meaning"] = ""
+        letter["quote"] = _nearest_sentence(letter["quote"], turns)
+        letter["quote_meaning"] = translate(letter["quote"][:950], source, target)
     return letter
+
+
+# First letter of each script's Unicode block; every block here is 128 characters long.
+_SCRIPTS = {"hi-IN": 0x900, "mr-IN": 0x900, "bn-IN": 0x980, "pa-IN": 0xA00, "gu-IN": 0xA80, "od-IN": 0xB00,
+            "ta-IN": 0xB80, "te-IN": 0xC00, "kn-IN": 0xC80, "ml-IN": 0xD00}
+
+
+def in_script(text, language):
+    """True if most letters are in the script that this language is written in."""
+    first = _SCRIPTS.get(language)
+    letters = [c for c in text if c.isalpha()]
+    matching = [c for c in letters if (c.isascii() if first is None else first <= ord(c) < first + 128)]
+    return len(matching) * 2 >= len(letters)
+
+
+def _plain(text):
+    return re.sub(r"[\s।.,!?\"'“”‘’…-]+", " ", text).strip()
 
 
 def _was_said(quote, turns):
     """Only keep a quote if those words really are in the transcript."""
-    def plain(text):
-        return re.sub(r"[\s।.,!?\"'“”‘’…-]+", " ", text).strip()
-    return bool(plain(quote)) and any(plain(quote) in plain(turn["heard"]) for turn in turns)
+    return bool(_plain(quote)) and any(_plain(quote) in _plain(turn["heard"]) for turn in turns)
+
+
+def _nearest_sentence(quote, turns):
+    """The spoken sentence closest to a misquoted line, or the longest one if there is no quote."""
+    sentences = [part.strip() for turn in turns for part in re.split(r"(?<=[।.!?])\s+", turn["heard"])]
+    short = [part for part in sentences if len(part.split()) <= 25] or sentences
+    if not _plain(quote):
+        return max(short, key=len)
+    return max(short, key=lambda part: difflib.SequenceMatcher(None, _plain(quote), _plain(part)).ratio())

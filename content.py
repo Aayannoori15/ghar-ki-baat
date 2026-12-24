@@ -40,6 +40,6 @@ QUESTIONS = [
     "What is something you wanted to learn or become when you were my age?",
 ]
 
-GREETING = ("Hello {elder}. {asker} wants to hear your stories. I will ask you a question, and you can answer "
+GREETING = ("{elder}, {asker} wants to hear your stories. I will ask you a question, and you can answer "
             "in your own words. Your voice will be saved for your family.")
 THANKS = "Thank you, {elder}. I will send this to {asker}."

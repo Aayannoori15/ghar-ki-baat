@@ -101,3 +101,11 @@ def test_invented_quotes_are_rejected():
     assert sarvam._was_said("सावित्री शाम तक, पेड़ पर ही", turns)
     assert not sarvam._was_said("सावित्री घर चली गई", turns)
     assert not sarvam._was_said("", turns)
+    assert sarvam._nearest_sentence("सावित्री पेड़ पर बैठी", [{"heard": "मुझे याद है। सावित्री शाम तक पेड़ पर ही बैठी रही।"}]) == turns[0]["heard"]
+
+
+def test_wrong_language_is_noticed():
+    assert sarvam.in_script("Savitri और the mango tree behind our school", "en-IN")
+    assert not sarvam.in_script("जब मैं छोटी थी", "en-IN")
+    assert sarvam.in_script("ஒரு மாமரம் இருந்தது", "ta-IN")
+    assert not sarvam.in_script("There was a tree", "ta-IN")
