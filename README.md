@@ -26,6 +26,14 @@ Start the app, then open http://localhost:8000:
 .venv/bin/python app.py
 ```
 
+## Deploy
+
+On any Python web host, use:
+
+- Build command: `pip install -r requirements.txt`
+- Start command: `gunicorn app:app --threads 8 --timeout 120`
+- Environment variable: `SARVAM_API_KEY`
+
 ## How it works
 
 1. **Saaras** (`saaras:v4`) turns the voice note into text.
