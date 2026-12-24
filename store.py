@@ -18,8 +18,15 @@ CREATE TABLE IF NOT EXISTS turns (id TEXT PRIMARY KEY, story_id TEXT, question T
 CREATE TABLE IF NOT EXISTS clips (id TEXT PRIMARY KEY, turn_id TEXT, n INTEGER, mime TEXT, audio BLOB);
 CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, family_id TEXT, words TEXT, played INTEGER DEFAULT 0,
   created DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS people (id TEXT PRIMARY KEY, family_id TEXT, story_id TEXT, name TEXT, who TEXT,
+  created DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, family_id TEXT, note TEXT, created DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS spoken_lines (id TEXT PRIMARY KEY, family_id TEXT, line TEXT);
+CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, family_id TEXT, image BLOB);
 CREATE TABLE IF NOT EXISTS usage (name TEXT PRIMARY KEY, n INTEGER);
 """
+# Columns added after the first release, so that existing databases keep working.
+NEW_COLUMNS = {"room": "TEXT", "photo_id": "TEXT", "asked_on_call": "INTEGER DEFAULT 0"}
 # Story status: waiting -> talking -> told -> writing -> done
 
 
@@ -81,6 +88,12 @@ def create_tables():
         for statement in SCHEMA.split(";"):
             if statement.strip():
                 db.run(statement.replace("BLOB", "BYTEA") if db.postgres else statement)
+        existing = ({row["column_name"] for row in db.all(
+            "SELECT column_name FROM information_schema.columns WHERE table_name='stories'")} if db.postgres
+            else {row["name"] for row in db.all("PRAGMA table_info(stories)")})
+        for name, kind in NEW_COLUMNS.items():
+            if name not in existing:
+                db.run(f"ALTER TABLE stories ADD COLUMN {name} {kind}")
 
 
 def read_letter(story):

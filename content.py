@@ -24,21 +24,43 @@ _WORDS = {
 }
 WORDS = {code: dict(zip(_KEYS, words)) for code, words in _WORDS.items()}
 
-# Ordered from easy to answer to more personal.
-QUESTIONS = [
-    "What did your kitchen smell like when you were a child?",
-    "What games did you play with your friends when you were small?",
-    "What did the street outside your childhood home look like?",
-    "Which festival did you wait for all year, and what happened that day?",
-    "Who was your best friend when you were young?",
-    "What was your school like, and which teacher do you still remember?",
-    "What dish did your mother make that nobody makes the same way now?",
-    "What was the first thing you bought with your own money?",
-    "What do you remember about your wedding day?",
-    "How did you get news from family who lived far away?",
-    "What mischief did my parents get up to when they were children?",
-    "What is something you wanted to learn or become when you were my age?",
-]
+# Story rooms in the house, with questions that would light them.
+ROOMS = {
+    "kitchen": ("Kitchen", "Food from the old days. Any dish that gets explained becomes a recipe card."),
+    "courtyard": ("Courtyard", "Childhood, games, school and festivals."),
+    "cupboard": ("Cupboard", "Old photos, weddings and treasured things."),
+    "door": ("Front door", "Leaving home, first jobs and long journeys."),
+}
+ROOM_QUESTIONS = {
+    "kitchen": [
+        "What did your kitchen smell like when you were a child?",
+        "Which dish did your mother make better than anyone, and how did she make it?",
+        "What did you cook the first time you cooked for the whole family?",
+    ],
+    "courtyard": [
+        "What games did you play with your friends when you were small?",
+        "Which festival did you wait for all year, and what happened that day?",
+        "What was your school like, and which teacher do you still remember?",
+        "What mischief did my parents get up to when they were children?",
+    ],
+    "cupboard": [
+        "What do you remember about your wedding day?",
+        "What is the oldest thing you still keep, and who gave it to you?",
+        "Which clothes did you save for special days?",
+    ],
+    "door": [
+        "What was the first thing you bought with your own money?",
+        "Tell me about the day you first left home. Who came to see you off?",
+        "How did you get news from family who lived far away?",
+    ],
+}
+PHOTO_QUESTION = "Who is in this photo, and what happened that day?"
+# Asked in turn when the grandchild hasn't chosen: one from each room, then round again.
+QUESTIONS = [ROOM_QUESTIONS[room][n] for n in range(4) for room in ROOMS if n < len(ROOM_QUESTIONS[room])]
+ROOM_OF = {question: room for room, questions in ROOM_QUESTIONS.items() for question in questions}
+# For a call made before there are enough letters to suggest something better.
+CALL_STARTERS = ["What did you cook today?", "Who came to visit this week?", "What made you laugh recently?"]
+FIRST_LINE = "{elder}, I was thinking of you today. How are you?"
 
 GREETING = ("{elder}, this question is from {asker}. You can answer in your own words, and take your time. "
             "Your voice will be kept safely for your family.")

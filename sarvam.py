@@ -9,7 +9,7 @@ from pathlib import Path
 
 from sarvamai import SarvamAI
 
-from content import LANGUAGES
+from content import FIRST_LINE, LANGUAGES, ROOMS
 
 log = logging.getLogger("gunicorn.error")
 
@@ -135,6 +135,10 @@ def write_letter(family, turns):
         "or sign-off.\n"
         f"QUOTE: the most memorable sentence, copied exactly from an answer, in {theirs}\n"
         f"PEOPLE: each person mentioned as name = who they are in {mine}, separated by semicolons, or none\n"
+        f"RECIPE: only if an answer explains how a dish is made, write dish | ingredients separated by semicolons | "
+        f"steps separated by semicolons, in {mine}, keeping amounts as they were said. Otherwise write none\n"
+        f"ROOM: one word for what the memory is mostly about: kitchen (food), courtyard (childhood, school, games, "
+        "festivals), cupboard (weddings, photos, keepsakes) or door (leaving home, work, travel)\n"
         f"CALL: one specific question in {mine} that {family['asker']} could ask {family['elder']} on their next "
         "phone call, about something left untold")
     letter = None
@@ -148,6 +152,7 @@ def write_letter(family, turns):
     if not letter:
         letter = {"title": translate(turns[0]["question"], source, target),
                   "story": "\n\n".join(turn["heard"] for turn in turns), "quote": "", "people": [],
+                  "recipe": None, "room": None,
                   "ask_next": translate("What else do you remember about that?", "en-IN", target)}
     for field in ("title", "story", "ask_next"):
         if not in_script(letter[field], target):
@@ -159,9 +164,35 @@ def write_letter(family, turns):
     return letter
 
 
+def line_to_say(family, letter):
+    """One line, in the grandparent's language, for the grandchild to open their next call with."""
+    source, target = family["elder_lang"], family["asker_lang"]
+    words = ""
+    if letter:
+        try:
+            words = _checked_question(_ask_model(
+                "sarvam-105b-conversations",
+                f"{family['asker']} is about to phone their grandparent {family['elder']} and speaks little "
+                f"{LANGUAGES[source][1]}. Write one short, warm line of at most 14 easy words in spoken "
+                f"{LANGUAGES[source][1]}, in its native script, that {family['asker']} can say about this story. Speak "
+                "to the grandparent respectfully. Avoid any verb form that shows whether the speaker is a man or a "
+                "woman, and avoid English words. Reply with the line only.",
+                f"{letter['title']}\n{letter['story']}", temperature=0.4, max_tokens=200), source)
+        except Unclear:
+            pass
+    words = words or translate(FIRST_LINE.format(elder=family["elder"]), "en-IN", source)
+    line = {"words": words, "sounds": "", "meaning": "", "audio": speak(words, source)}
+    if source != target:
+        line["meaning"] = translate(words, source, target)
+        if source != "en-IN":
+            line["sounds"] = client().text.transliterate(
+                input=words, source_language_code=source, target_language_code="en-IN").transliterated_text
+    return line
+
+
 def _read_letter(text):
     """Read the labelled reply. Returns None if a needed part is missing."""
-    found = re.split(r"^\W*(TITLE|STORY|QUOTE|PEOPLE|CALL)\W*?:\W*?[ \t]*", text, flags=re.MULTILINE)
+    found = re.split(r"^\W*(TITLE|STORY|QUOTE|PEOPLE|RECIPE|ROOM|CALL)\W*?:\W*?[ \t]*", text, flags=re.MULTILINE)
     parts = {label: value.strip().strip("*").strip() for label, value in zip(found[1::2], found[2::2])}
     if not all(parts.get(label) for label in ("TITLE", "STORY", "CALL")):
         return None
@@ -170,7 +201,14 @@ def _read_letter(text):
         name, equals, who = person.partition("=")
         if equals and name.strip():
             people.append({"name": name.strip(" -*"), "who": who.strip()})
-    return {"title": parts["TITLE"].strip('"“”'), "story": parts["STORY"], "people": people,
+    recipe = [part.strip() for part in parts.get("RECIPE", "").split("|")]
+    if len(recipe) == 3 and all(recipe):
+        lists = [[item.strip(" -*") for item in re.split(r"[;\n]", part) if item.strip(" -*")] for part in recipe[1:]]
+        recipe = {"dish": recipe[0], "ingredients": lists[0], "steps": lists[1]}
+    else:
+        recipe = None
+    room = next(iter(re.findall(r"[a-z]+", parts.get("ROOM", "").lower())), None)
+    return {"recipe": recipe, "room": room if room in ROOMS else None, "title": parts["TITLE"].strip('"“”'), "story": parts["STORY"], "people": people,
             "quote": parts.get("QUOTE", "").strip('"“”'), "ask_next": parts["CALL"].strip('"“”')}
 
 
