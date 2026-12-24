@@ -1,0 +1,107 @@
+@font-face { font-family:"Rozha One"; src:url(fonts/rozha-one-devanagari-400-normal.woff2) format("woff2"); unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF; font-display:swap; }
+@font-face { font-family:"Rozha One"; src:url(fonts/rozha-one-latin-400-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+2000-206F; font-display:swap; }
+@font-face { font-family:Mukta; font-weight:400; src:url(fonts/mukta-devanagari-400-normal.woff2) format("woff2"); unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF; font-display:swap; }
+@font-face { font-family:Mukta; font-weight:400; src:url(fonts/mukta-latin-400-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+2000-206F; font-display:swap; }
+@font-face { font-family:Mukta; font-weight:700; src:url(fonts/mukta-devanagari-700-normal.woff2) format("woff2"); unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF; font-display:swap; }
+@font-face { font-family:Mukta; font-weight:700; src:url(fonts/mukta-latin-700-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+2000-206F; font-display:swap; }
+
+:root {
+  --inland:#b4d3e2;   /* the blue of an inland letter */
+  --flap:#97bfd2;
+  --sheet:#e3f0f6;
+  --ink:#1b2a72;      /* royal blue fountain-pen ink */
+  --phone:#a5161f;    /* a red landline */
+  --phone-dark:#7c0d15;
+  --bulb:#ffd23f;
+}
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; font:400 19px/1.55 Mukta,"Noto Sans",system-ui,sans-serif; color:var(--ink); background:var(--inland); }
+h1,h2,h3 { font-family:"Rozha One","Noto Serif",serif; font-weight:400; line-height:1.15; margin:0; text-wrap:balance; }
+p { margin:0; }
+a { color:inherit; }
+button,input,select,textarea { font:inherit; color:inherit; }
+:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+.page { max-width:720px; margin:0 auto; padding:28px 18px 72px; }
+
+/* The letter */
+.letter { margin:0 0 44px; }
+.flap { background:var(--flap); clip-path:polygon(7% 0,93% 0,100% 100%,0 100%); padding:22px 11% 18px; }
+.sheet { background:var(--sheet); padding:26px 7% 28px; }
+.sheet + .sheet { border-top:1px solid var(--flap); box-shadow:inset 0 9px 9px -9px #5c8ba3; } /* a crease */
+.story p { margin-bottom:.8em; max-width:62ch; }
+.story p:last-child { margin-bottom:0; }
+.quote { font-family:"Rozha One","Noto Serif",serif; font-size:27px; line-height:1.4; }
+.meaning { margin-top:4px; }
+
+/* Address lines double as form fields */
+.address { display:grid; gap:20px; }
+.line { display:grid; grid-template-columns:3.2em 1fr; align-items:end; gap:4px 10px; }
+.line label { font-weight:700; }
+.line input,.line select { width:100%; min-height:46px; padding:4px 2px; font-size:22px; background:transparent; border:0; border-bottom:2px solid var(--ink); border-radius:0; }
+.line input::placeholder { color:#4e6a9b; opacity:1; }
+.line select option { color:#000; background:#fff; }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:20px 28px; }
+
+.go { display:inline-block; min-height:54px; padding:11px 24px; border:0; border-radius:4px; background:var(--phone); color:#fff; font-weight:700; text-decoration:none; text-align:center; cursor:pointer; }
+.go:hover { background:var(--phone-dark); }
+.plain { min-height:46px; padding:8px 0; border:0; background:none; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+button:disabled { opacity:.55; cursor:default; }
+.row { display:flex; flex-wrap:wrap; align-items:center; gap:8px 26px; }
+textarea,.field { width:100%; padding:10px 12px; border:2px solid var(--ink); border-radius:4px; background:#fff; }
+.notice { min-height:1.55em; font-weight:700; }
+.notice.bad { color:#8d0f18; }
+
+/* Home */
+.masthead { padding:14px 0 34px; }
+.masthead h1 { font-size:clamp(64px,17vw,124px); line-height:1.12; }
+.masthead p { font-size:23px; line-height:1.45; max-width:31em; margin-top:10px; }
+.flap h2 { font-size:29px; }
+.address .go { justify-self:start; margin-top:6px; }
+.between { font-size:29px; margin:0 0 18px; }
+.sample { margin-bottom:14px; }
+
+/* Book */
+.top { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; margin-bottom:26px; }
+.top a { font-family:"Rozha One",serif; font-size:25px; text-decoration:none; }
+.book h1 { font-size:clamp(38px,9vw,62px); margin-bottom:20px; }
+.sending { border-top:2px solid var(--ink); border-bottom:2px solid var(--ink); padding:24px 0 26px; margin-bottom:44px; display:grid; gap:18px; }
+.sending h2 { font-size:29px; }
+.next { font-size:23px; line-height:1.4; }
+.composer { display:grid; gap:10px; }
+.composer label { font-weight:700; }
+.call { background:var(--ink); color:#fff; padding:20px 7% 22px; }
+.call h4 { margin:0 0 2px; font-size:19px; }
+.call p { font-size:23px; line-height:1.4; }
+.sheet h4 { margin:0 0 4px; font-size:19px; }
+.sheet details { margin-top:14px; }
+.sheet summary { cursor:pointer; min-height:44px; padding:8px 0; text-decoration:underline; text-underline-offset:4px; }
+.turn { padding:8px 0 14px; }
+.turn p:first-child { font-weight:700; }
+.people { list-style:none; margin:0; padding:0; }
+.under { padding:6px 7% 0; }
+.reply { display:grid; gap:10px; padding:10px 0; }
+
+/* The grandparent's phone */
+.phone { min-height:100dvh; background:var(--phone); color:#fff; display:grid; grid-template-rows:minmax(110px,auto) 1fr auto; justify-items:center; align-items:center; padding:28px 18px 24px; text-align:center; }
+.phone :focus-visible { outline-color:#fff; }
+.asked { font-size:clamp(24px,6.4vw,34px); line-height:1.4; max-width:22em; font-weight:700; }
+.dial { position:relative; width:min(88vw,56dvh,460px); aspect-ratio:1; }
+.dial svg { width:100%; height:100%; display:block; }
+.dial .plate { fill:#fff; }
+.dial .hole { fill:var(--phone-dark); }
+.dial .hole.full { fill:var(--bulb); stroke:var(--phone-dark); stroke-width:3; }
+.dial .stop { fill:none; stroke:var(--phone-dark); stroke-width:5; stroke-linecap:round; }
+.dial button { position:absolute; inset:25.5%; border:0; border-radius:50%; background:var(--phone); color:#fff; font-weight:700; font-size:clamp(22px,6.2vw,36px); line-height:1.2; padding:8px; cursor:pointer; overflow-wrap:anywhere; }
+.dial button:disabled { opacity:1; }
+.phone[data-state=recording] .dial button { background:var(--ink); }
+.phone[data-state=playing] .ring,.phone[data-state=waiting] .ring { transform-origin:50% 50%; animation:turn 5s linear infinite; }
+@keyframes turn { to { transform:rotate(360deg); } }
+.keys { min-height:62px; display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
+.keys button { min-height:60px; padding:10px 22px; border:2px solid #fff; border-radius:4px; background:transparent; font-size:22px; font-weight:700; cursor:pointer; }
+
+@media (max-width:520px) {
+  .pair { grid-template-columns:1fr; }
+  .go { width:100%; }
+}
+@media (prefers-reduced-motion:reduce) { .ring { animation:none !important; } }

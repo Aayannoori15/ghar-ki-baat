@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Letters from {{ family.elder }}{% endblock %}
+{% block body %}
+<main class="page book" id="book" data-key="{{ request.view_args.key }}" data-elder="{{ family.elder }}" data-link="{{ sit_link }}">
+  <div class="top"><a href="/" lang="hi">घर की बात</a><span>Save this page. It's the only way back to your letters.</span></div>
+  <h1>Letters from {{ family.elder }}</h1>
+
+  <section class="sending">
+    <div>
+      <h2>{{ family.elder }} will be asked</h2>
+      <p class="next" id="next">Loading…</p>
+    </div>
+    <div class="row">
+      <a class="go" target="_blank" rel="noopener" href="https://wa.me/?text={{ (family.elder ~ ', open this and talk to me: ' ~ sit_link) | urlencode }}">Send {{ family.elder }} the link on WhatsApp</a>
+      <button class="plain" id="copy" type="button">Copy the link</button>
+    </div>
+    <details>
+      <summary>Ask something else</summary>
+      <form class="composer" id="ask">
+        <label for="question">Your question. {{ family.elder }} will hear it in {{ language }}.</label>
+        <input class="field" id="question" name="question" maxlength="300" required list="ideas" autocomplete="off">
+        <datalist id="ideas">{% for q in questions %}<option value="{{ q }}">{% endfor %}</datalist>
+        <div><button class="go">Add this question</button></div>
+      </form>
+    </details>
+    <p class="notice" id="notice" role="status" hidden></p>
+  </section>
+
+  <section id="letters" aria-label="Letters"></section>
+</main>
+<script src="{{ url_for('static', filename='book.js') }}"></script>
+{% endblock %}

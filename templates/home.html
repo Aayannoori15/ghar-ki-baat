@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% macro choices(chosen) %}{% for code, names in languages.items() %}<option value="{{ code }}"{% if code == chosen %} selected{% endif %}>{{ names[0] }}{% if names[0] != names[1] %} ({{ names[1] }}){% endif %}</option>{% endfor %}{% endmacro %}
+{% block body %}
+<main class="page">
+  <header class="masthead">
+    <h1 lang="hi">घर की बात</h1>
+    <p>Your grandparents have stories you've never heard, in a language you may not speak well. Ghar Ki Baat asks them, listens, and writes you a letter.</p>
+  </header>
+
+  <form class="letter" action="/families" method="post">
+    <div class="flap"><h2>Who do you want to hear from?</h2></div>
+    <div class="sheet address">
+      <div class="pair">
+        <div class="line"><label for="elder">To</label><input id="elder" name="elder" maxlength="40" required autocomplete="off" placeholder="Dadi, Nana, Ajji"></div>
+        <div class="line"><label for="elder_lang">Speaks</label><select id="elder_lang" name="elder_lang">{{ choices("hi-IN") }}</select></div>
+        <div class="line"><label for="asker">From</label><input id="asker" name="asker" maxlength="40" required autocomplete="given-name" placeholder="Your name"></div>
+        <div class="line"><label for="asker_lang">Reads</label><select id="asker_lang" name="asker_lang">{{ choices("en-IN") }}</select></div>
+      </div>
+      <button class="go">Start our letters</button>
+    </div>
+  </form>
+
+  <h2 class="between">What comes back to you</h2>
+  <p class="sample">This is an example we wrote. Yours will come from a real conversation.</p>
+  <article class="letter">
+    <div class="flap"><h2>The mango tree behind the school</h2></div>
+    <div class="sheet story">
+      <p>There was one mango tree behind our school, and the watchman guarded it as if it were his own daughter. Savitri and I would wait until he went for his tea.</p>
+      <p>She climbed, because she was lighter. I stood below with my dupatta open to catch them. One day he came back early, and Savitri stayed up in that tree until evening.</p>
+    </div>
+    <div class="sheet">
+      <p class="quote" lang="hi">“सावित्री शाम तक पेड़ पर ही बैठी रही।”</p>
+      <p class="meaning">Savitri stayed up in the tree until evening.</p>
+    </div>
+    <div class="call">
+      <h4>Ask Dadi when you call</h4>
+      <p>What happened when Savitri finally climbed down?</p>
+    </div>
+  </article>
+</main>
+{% endblock %}

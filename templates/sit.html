@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}घर की बात{% endblock %}
+{% block color %}#a5161f{% endblock %}
+{% block body %}
+<main class="phone" id="phone" lang="{{ family.elder_lang }}" data-state="start" data-key="{{ request.view_args.key }}">
+  <p class="asked" id="asked" aria-live="polite">{{ family.asker }}</p>
+  <div class="dial">
+    <svg viewBox="0 0 400 400" aria-hidden="true">
+      <circle class="plate" cx="200" cy="200" r="198"/>
+      <g class="ring" id="ring"></g>
+    </svg>
+    <button id="main" type="button">{{ words.listen }}</button>
+  </div>
+  <div class="keys">
+    <button id="again" type="button" hidden>{{ words.again }}</button>
+    <button id="finish" type="button" hidden>{{ words.finish }}</button>
+  </div>
+</main>
+<script>const WORDS = {{ words | tojson }};</script>
+<script src="{{ url_for('static', filename='sit.js') }}"></script>
+{% endblock %}
