@@ -3,3 +3,5 @@
 __pycache__/
 *.wav
 .DS_Store
+family.db*
+.pytest_cache/

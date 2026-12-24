@@ -1,0 +1,87 @@
+"""Storage. Uses Postgres when DATABASE_URL is set, otherwise a local SQLite file."""
+import json
+import os
+import secrets
+import sqlite3
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS families (id TEXT PRIMARY KEY, book_key TEXT UNIQUE, sit_key TEXT UNIQUE,
+  asker TEXT, elder TEXT, asker_lang TEXT, elder_lang TEXT, elder_gender TEXT, greeted INTEGER DEFAULT 0,
+  created DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, family_id TEXT, question TEXT, ask_now TEXT,
+  status TEXT, letter TEXT, created DOUBLE PRECISION, changed DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS turns (id TEXT PRIMARY KEY, story_id TEXT, question TEXT, heard TEXT,
+  created DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS clips (id TEXT PRIMARY KEY, turn_id TEXT, n INTEGER, mime TEXT, audio BLOB);
+CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, family_id TEXT, words TEXT, played INTEGER DEFAULT 0,
+  created DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS usage (name TEXT PRIMARY KEY, n INTEGER);
+"""
+# Story status: waiting -> talking -> told -> writing -> done
+
+
+class Database:
+    def __init__(self, connection, postgres):
+        self.connection, self.postgres = connection, postgres
+
+    def run(self, sql, *args):
+        return self.connection.execute(sql.replace("?", "%s") if self.postgres else sql, args)
+
+    def all(self, sql, *args):
+        return [dict(row) for row in self.run(sql, *args).fetchall()]
+
+    def one(self, sql, *args):
+        row = self.run(sql, *args).fetchone()
+        return dict(row) if row else None
+
+    def add(self, table, **values):
+        values = {"id": secrets.token_hex(8), **values}
+        marks = ",".join("?" * len(values))
+        self.run(f"INSERT INTO {table} ({','.join(values)}) VALUES ({marks})", *values.values())
+        return values
+
+    def set_story(self, story_id, **values):
+        values["changed"] = time.time()
+        names = ",".join(f"{name}=?" for name in values)
+        self.run(f"UPDATE stories SET {names} WHERE id=?", *values.values(), story_id)
+
+    def count_use(self, name):
+        """Add one to today's counter and return the new total."""
+        key = f"{time.strftime('%Y-%m-%d')} {name}"
+        return self.one("INSERT INTO usage (name, n) VALUES (?, 1) "
+                        "ON CONFLICT (name) DO UPDATE SET n = usage.n + 1 RETURNING n", key)["n"]
+
+
+@contextmanager
+def database():
+    """Open a connection; commit if the block succeeds, roll back if it fails."""
+    url = os.environ.get("DATABASE_URL")
+    if url:
+        import psycopg
+        from psycopg.rows import dict_row
+        connection = psycopg.connect(url, row_factory=dict_row, connect_timeout=15, prepare_threshold=None)
+    else:
+        connection = sqlite3.connect(os.environ.get("SQLITE_PATH", Path(__file__).parent / "family.db"), timeout=15)
+        connection.row_factory = sqlite3.Row
+    try:
+        yield Database(connection, bool(url))
+        connection.commit()
+    except BaseException:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def create_tables():
+    with database() as db:
+        for statement in SCHEMA.split(";"):
+            if statement.strip():
+                db.run(statement.replace("BLOB", "BYTEA") if db.postgres else statement)
+
+
+def read_letter(story):
+    return json.loads(story["letter"]) if story["letter"] else None
