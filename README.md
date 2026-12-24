@@ -1,6 +1,6 @@
 # घर की बात (Ghar Ki Baat)
 
-**Your grandparents have stories you've never heard, in a language you may not speak well. Ghar Ki Baat asks them, listens, and writes you a letter.**
+**Your grandparents' house is full of stories. Most calls end before you hear one. Ghar Ki Baat asks for the stories in their language, brings them to you in yours, and gives you something to call home about.**
 
 Live: https://ghar-ki-baat.onrender.com
 Built for the Sarvam Year-End Hackathon, "Call Family More" track.
@@ -9,12 +9,21 @@ Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
 1. You enter what you call your grandparent, the language they speak and the one you read.
 2. You send them one link. There is nothing to install and no account.
-3. They tap one big button, hear a question in their language, and answer by talking.
-4. The app asks up to two follow-ups about what they actually said.
-5. You get a letter in your language, a line in their own words, and their original recording.
-6. Every letter ends with one thing to ask on your next phone call.
+3. They tap one big button, hear a question in their language, and answer by talking. The app asks up to two follow-ups about what they actually said.
+4. You get a letter in your language, a line in their own words, and their original recording.
+5. Each story turns on a light in their house, and gives you a reason to call.
 
-You can also ask your own questions and write back. They hear your reply before the next question.
+## The house
+
+| Room | What it does |
+|---|---|
+| Phone | Gets you ready to call: a line to say in their language with audio, three things to ask, and a weekly calendar reminder. Its light goes out if a week passes without a call |
+| Kitchen | Food stories. A dish that gets explained becomes a recipe card, with measures as they were said |
+| Family wall | Everyone mentioned in a story gets a frame. You correct who they are |
+| Cupboard | Send an old photo. They see it on their screen and tell you about that day |
+| Courtyard, front door | Childhood and festivals; leaving home, work and journeys |
+
+The app never makes the call or speaks for you. It gives you something to say.
 
 ## Sarvam products
 
@@ -22,9 +31,9 @@ You can also ask your own questions and write back. They hear your reply before 
 |---|---|
 | Saaras (`saaras:v4`) | Understands the spoken answers |
 | Sarvam 105B (`sarvam-105b-conversations`) | Words the questions and asks follow-ups in the grandparent's language |
-| Sarvam 105B (`sarvam-105b`) | Writes the letter |
-| Mayura (`mayura:v1`) | Translates greetings, replies and quotes into everyday speech |
-| Bulbul (`bulbul:v3`) | Speaks to the grandparent |
+| Sarvam 105B (`sarvam-105b`) | Writes the letter, finds the people, recipe and room in it |
+| Mayura (`mayura:v1`) | Translates greetings, replies and quotes, and spells out how a line sounds |
+| Bulbul (`bulbul:v3`) | Speaks to the grandparent, and helps the grandchild practise their line |
 
 Languages: Hindi, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu.
 
@@ -56,6 +65,6 @@ Tests: `.venv/bin/pip install pytest`, then `SARVAM_API_KEY=test .venv/bin/pytho
 
 ## Privacy
 
-The grandparent is told their voice will be saved before the first question. Letters and recordings can only be opened with the family's private link, and deleting a letter deletes its recordings. Audio and text are sent to Sarvam for processing.
+The grandparent is told their voice will be saved before the first question. Letters and recordings can only be opened with the family's private link, and deleting a letter deletes its recordings and photo. The phone number you enter stays in your browser. Audio and text are sent to Sarvam for processing.
 
 See [docs/design.md](docs/design.md) for the thinking behind it. Fonts are Rozha One and Mukta, under the SIL Open Font License.

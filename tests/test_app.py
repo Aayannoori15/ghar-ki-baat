@@ -13,7 +13,8 @@ os.environ.setdefault("SQLITE_PATH", "/tmp/ghar-ki-baat-test.db")
 import app as web  # noqa: E402
 import sarvam  # noqa: E402
 
-LETTER = {"title": "T", "story": "S", "quote": "", "quote_meaning": "", "people": [], "ask_next": "Q?"}
+LETTER = {"title": "T", "story": "S", "quote": "", "quote_meaning": "", "ask_next": "Q?", "room": "kitchen",
+          "people": [{"name": "Savitri", "who": "a friend"}, {"name": "Dadi", "who": "me"}], "recipe": None}
 
 
 @pytest.fixture
@@ -138,3 +139,55 @@ def test_there_is_always_a_letter(monkeypatch):
     monkeypatch.setattr(sarvam, "translate", lambda text, source, target: "In English")
     letter = sarvam.write_letter(FAMILY, TURNS)
     assert letter["story"] == "In English" and letter["title"] and letter["ask_next"] and letter["quote"]
+
+
+def test_house_fills_from_a_story(family):
+    browser, book, sit = family
+    for _ in range(2):  # the second story mentions the same person
+        story = browser.post(f"/api/sit/{sit}/begin").json["story"]
+        answer(browser, sit, story)
+        browser.post(f"/api/sit/{sit}/finish", data={"story": story})
+        browser.post(f"/api/sit/{sit}/letter/{story}")
+    house = browser.get(f"/api/book/{book}").json
+    assert [p["name"] for p in house["people"]] == ["Savitri"]
+    assert {s["room"] for s in house["stories"]} == {"kitchen", "courtyard"}
+    browser.post(f"/api/book/{book}/person/{house['people'][0]['id']}", data={"name": "Savitri", "who": "best friend"})
+    browser.post(f"/api/book/{book}/call", data={"note": "She laughed", "asked": story})
+    house = browser.get(f"/api/book/{book}").json
+    assert house["people"][0]["who"] == "best friend" and house["calls"][0]["note"] == "She laughed"
+    assert [s["asked_on_call"] for s in house["stories"]] == [True, False]
+
+
+def test_photo_reaches_the_grandparent(family):
+    browser, book, sit = family
+    send = {"question": "Who is this?", "photo": (io.BytesIO(b"\xff\xd8\xffphoto"), "a.jpg")}
+    assert browser.post(f"/api/book/{book}/question", data=send).status_code == 200
+    asked = browser.post(f"/api/sit/{sit}/begin").json
+    assert asked["question"] == "Who is this?" and browser.get(asked["photo"]).data == b"\xff\xd8\xffphoto"
+    _, other_book, _ = start()
+    assert browser.get(asked["photo"].replace(f"sit/{sit}", f"book/{other_book}")).status_code == 404
+    bad = {"question": "Q", "photo": (io.BytesIO(b"<svg onload=x>"), "a.jpg")}
+    assert browser.post(f"/api/book/{book}/question", data=bad).status_code == 422
+
+
+def test_line_to_say_is_made_once(family, monkeypatch):
+    browser, book, _ = family
+    made = []
+    monkeypatch.setattr(sarvam, "line_to_say", lambda family, letter: made.append(1) or {"words": "नमस्ते"})
+    for _ in range(2):
+        assert browser.post(f"/api/book/{book}/line/first").json == {"words": "नमस्ते"}
+    assert len(made) == 1
+    assert browser.post(f"/api/book/{book}/line/unknown").status_code == 404
+
+
+def test_reminder_checks_its_input(family):
+    browser, book, _ = family
+    assert b"BYDAY=SU" in browser.get(f"/book/{book}/reminder.ics?day=SU&time=19:00").data
+    assert browser.get(f"/book/{book}/reminder.ics?day=SU&time=99:00").status_code == 422
+
+
+def test_recipe_and_room_are_read():
+    letter = sarvam._read_letter(REPLY + "\nRECIPE: Kheer | milk; one fist of rice | boil; stir\nROOM: Kitchen (food)")
+    assert letter["recipe"] == {"dish": "Kheer", "ingredients": ["milk", "one fist of rice"], "steps": ["boil", "stir"]}
+    assert letter["room"] == "kitchen"
+    assert sarvam._read_letter(REPLY + "\nRECIPE: none\nROOM: garden")["recipe"] is None

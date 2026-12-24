@@ -14,6 +14,10 @@ letter ends with one thing to ask on the next phone call.
 
 **Success.** The grandchild calls, and has something to say.
 
+**The house.** "Ghar ki baat" means talk of the home, so the app is the grandparent's house. Rooms are dark until
+a story lights them. Every feature had to answer one question: does this make someone call home? That is why the
+phone room is the only light that can go out, and why the app never calls or speaks for the grandchild.
+
 ## Approaches considered
 
 | Approach | Trade-off |
