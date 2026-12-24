@@ -1,32 +1,33 @@
 {% extends "base.html" %}
-{% block title %}Letters from {{ family.elder }}{% endblock %}
+{% import "_house.html" as home %}
+{% block title %}{{ family.elder }}'s house{% endblock %}
 {% block body %}
-<main class="page book" id="book" data-key="{{ request.view_args.key }}" data-elder="{{ family.elder }}" data-link="{{ sit_link }}">
-  <div class="top"><a href="/" lang="hi">घर की बात</a><span>Save this page. It's the only way back to your letters.</span></div>
-  <h1>Letters from {{ family.elder }}</h1>
-
-  <section class="sending">
+<header class="sky" id="sky">
+  <div class="nameplate"><a href="/" lang="hi">घर की बात</a><h1>{{ family.elder }}'s house</h1><p id="lights"></p></div>
+  {{ home.house() }}
+  <div class="ground"></div>
+</header>
+<main id="book" data-key="{{ request.view_args.key }}" data-elder="{{ family.elder }}" data-link="{{ sit_link }}" data-language="{{ language }}">
+  <section class="strip">
     <div>
-      <h2>{{ family.elder }} will be asked</h2>
+      <h2>Next question for {{ family.elder }}</h2>
       <p class="next" id="next">Loading…</p>
+      <div class="row">
+        <a class="go" target="_blank" rel="noopener" href="https://wa.me/?text={{ (family.elder ~ ', open this and talk to me: ' ~ sit_link) | urlencode }}">Send the link on WhatsApp</a>
+        <button class="plain" id="copy" type="button">Copy the link</button>
+      </div>
     </div>
-    <div class="row">
-      <a class="go" target="_blank" rel="noopener" href="https://wa.me/?text={{ (family.elder ~ ', open this and talk to me: ' ~ sit_link) | urlencode }}">Send {{ family.elder }} the link on WhatsApp</a>
-      <button class="plain" id="copy" type="button">Copy the link</button>
+    <div>
+      <h2>Your next call</h2>
+      <p class="next" id="lastcall">Loading…</p>
+      <div class="row"><button class="go" id="ready" type="button">Get ready to call</button></div>
     </div>
-    <details>
-      <summary>Ask something else</summary>
-      <form class="composer" id="ask">
-        <label for="question">Your question. {{ family.elder }} will hear it in {{ language }}.</label>
-        <input class="field" id="question" name="question" maxlength="300" required list="ideas" autocomplete="off">
-        <datalist id="ideas">{% for q in questions %}<option value="{{ q }}">{% endfor %}</datalist>
-        <div><button class="go">Add this question</button></div>
-      </form>
-    </details>
-    <p class="notice" id="notice" role="status" hidden></p>
   </section>
-
-  <section id="letters" aria-label="Letters"></section>
+  <p class="notice" id="notice" role="status" hidden></p>
+  <section class="page panel" id="panel" tabindex="-1" aria-live="off"></section>
+  <p class="keep">Save this page. It's private, and it's the only way back into the house.</p>
 </main>
+<script>const HOUSE = {{ {"rooms": rooms, "questions": questions, "photoQuestion": photo_question, "starters": call_starters} | tojson }};</script>
+<script src="{{ url_for('static', filename='house.js') }}"></script>
 <script src="{{ url_for('static', filename='book.js') }}"></script>
 {% endblock %}

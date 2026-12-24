@@ -1,41 +1,87 @@
 {% extends "base.html" %}
+{% import "_house.html" as home %}
 {% macro choices(chosen) %}{% for code, names in languages.items() %}<option value="{{ code }}"{% if code == chosen %} selected{% endif %}>{{ names[0] }}{% if names[0] != names[1] %} ({{ names[1] }}){% endif %}</option>{% endfor %}{% endmacro %}
 {% block body %}
-<main class="page">
-  <header class="masthead">
+<header class="sky" id="sky">
+  <div class="masthead">
     <h1 lang="hi">घर की बात</h1>
-    <p>Your grandparents have stories you've never heard, in a language you may not speak well. Ghar Ki Baat asks them, listens, and writes you a letter.</p>
-  </header>
+    <div>
+      <p>Your grandparents' house is full of stories. Most calls end before you hear one.</p>
+      <p>Ghar Ki Baat asks for the stories in their language, brings them to you in yours, and gives you something to call home about.</p>
+      <a class="go" href="#start">Open the house</a>
+    </div>
+  </div>
+  {{ home.house(["kitchen", "wall", "phone"]) }}
+  <div class="ground"></div>
+</header>
+<main>
+  <p class="guide" id="guide" aria-live="polite">Tap a room to turn its light on.</p>
 
-  <form class="letter" action="/families" method="post">
-    <div class="flap"><h2>Who do you want to hear from?</h2></div>
-    <div class="sheet address">
-      <div class="pair">
-        <div class="line"><label for="elder">To</label><input id="elder" name="elder" maxlength="40" required autocomplete="off" placeholder="Dadi, Nana, Ajji"></div>
-        <div class="line"><label for="elder_lang">Speaks</label><select id="elder_lang" name="elder_lang">{{ choices("hi-IN") }}</select></div>
-        <div class="line"><label for="asker">From</label><input id="asker" name="asker" maxlength="40" required autocomplete="given-name" placeholder="Your name"></div>
-        <div class="line"><label for="asker_lang">Reads</label><select id="asker_lang" name="asker_lang">{{ choices("en-IN") }}</select></div>
+  <section class="page two">
+    <div>
+      <h2>They only need one button</h2>
+      <p>You send a link. They tap the phone, hear a question in their own language, and talk for as long as two minutes. Nothing to install, type or remember.</p>
+      <p>If they mention Savitri, the next question is about Savitri.</p>
+    </div>
+    <div class="handset" aria-hidden="true">
+      <p lang="hi">सावित्री आपके साथ कौन से खेल खेलती थी?</p>
+      <svg viewBox="0 0 400 400"><circle fill="#fff" cx="200" cy="200" r="198"/>{% for x, y in [(275,70),(330,125),(350,200),(330,275),(275,330),(200,350),(125,330),(70,275),(50,200),(70,125)] %}<circle cx="{{ x }}" cy="{{ y }}" r="29" fill="{{ '#ffd23f' if loop.index < 5 else '#7c0d15' }}" stroke="#7c0d15" stroke-width="3"/>{% endfor %}<circle fill="#1b2a72" cx="200" cy="200" r="98"/><text x="200" y="215" text-anchor="middle" fill="#fff" font-size="40" font-weight="700">हो गया</text></svg>
+    </div>
+  </section>
+
+  <section class="page">
+    <h2 class="between">You get a letter back</h2>
+    <p class="sample">This is an example we wrote. Yours will come from a real conversation.</p>
+    <article class="letter">
+      <div class="flap"><h3>The mango tree behind the school</h3></div>
+      <div class="sheet story">
+        <p>There was one mango tree behind our school, and the watchman guarded it as if it were his own daughter. Savitri and I would wait until he went for his tea.</p>
+        <p>She climbed, because she was lighter. I stood below with my dupatta open to catch them. One day he came back early, and Savitri stayed up in that tree until evening.</p>
       </div>
-      <button class="go">Start our letters</button>
-    </div>
-  </form>
+      <div class="sheet">
+        <p class="quote" lang="hi">“सावित्री शाम तक पेड़ पर ही बैठी रही।”</p>
+        <p class="meaning">Savitri stayed up in the tree until evening.</p>
+      </div>
+      <div class="call">
+        <h4>Ask Dadi when you call</h4>
+        <p>What happened when Savitri finally climbed down?</p>
+      </div>
+    </article>
+  </section>
 
-  <h2 class="between">What comes back to you</h2>
-  <p class="sample">This is an example we wrote. Yours will come from a real conversation.</p>
-  <article class="letter">
-    <div class="flap"><h2>The mango tree behind the school</h2></div>
-    <div class="sheet story">
-      <p>There was one mango tree behind our school, and the watchman guarded it as if it were his own daughter. Savitri and I would wait until he went for his tea.</p>
-      <p>She climbed, because she was lighter. I stood below with my dupatta open to catch them. One day he came back early, and Savitri stayed up in that tree until evening.</p>
+  <section class="red-band">
+    <div class="page">
+      <h2>Then you pick up the phone</h2>
+      <p>The app never calls for you. It gets you ready: what to ask, and one line to say in their language. The light in the phone room goes out if a week passes without a call.</p>
+      <div class="example-line"><p class="quote" lang="hi">दादी, सावित्री की कहानी सुनकर बहुत हँसी आई!</p><p>Dadi, Saavitri ki kahaani sunkar bahut hansi aayi!</p><p>Dadi, Savitri's story really made me laugh!</p></div>
     </div>
-    <div class="sheet">
-      <p class="quote" lang="hi">“सावित्री शाम तक पेड़ पर ही बैठी रही।”</p>
-      <p class="meaning">Savitri stayed up in the tree until evening.</p>
-    </div>
-    <div class="call">
-      <h4>Ask Dadi when you call</h4>
-      <p>What happened when Savitri finally climbed down?</p>
-    </div>
-  </article>
+  </section>
+
+  <section class="page" id="start">
+    <form class="letter" action="/families" method="post">
+      <div class="flap"><h2>Whose house shall we open?</h2></div>
+      <div class="sheet address">
+        <div class="pair">
+          <div class="line"><label for="elder">To</label><input id="elder" name="elder" maxlength="40" required autocomplete="off" placeholder="Dadi, Nana, Ajji"></div>
+          <div class="line"><label for="elder_lang">Speaks</label><select id="elder_lang" name="elder_lang">{{ choices("hi-IN") }}</select></div>
+          <div class="line"><label for="asker">From</label><input id="asker" name="asker" maxlength="40" required autocomplete="given-name" placeholder="Your name"></div>
+          <div class="line"><label for="asker_lang">Reads</label><select id="asker_lang" name="asker_lang">{{ choices("en-IN") }}</select></div>
+        </div>
+        <button class="go">Open the house</button>
+      </div>
+    </form>
+  </section>
 </main>
+<script src="{{ url_for('static', filename='house.js') }}"></script>
+<script>
+const about = {
+  kitchen:"Kitchen. When a dish gets explained, it becomes a recipe card with the measures as they were said.",
+  wall:"Family wall. Everyone mentioned in a story gets a frame here, and you say who they are.",
+  cupboard:"Cupboard. Send an old photo and ask who is in it and what happened that day.",
+  courtyard:"Courtyard. Childhood, school, games and festivals live here.",
+  phone:"Phone. What to ask on your next call, and a line to say in their language.",
+  door:"Front door. Leaving home, first jobs and long journeys.",
+};
+onRoom(id => { document.querySelector(`.room.${id}`).classList.toggle("lit"); document.getElementById("guide").textContent = about[id]; });
+</script>
 {% endblock %}

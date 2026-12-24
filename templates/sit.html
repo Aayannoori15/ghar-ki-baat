@@ -2,8 +2,8 @@
 {% block title %}घर की बात{% endblock %}
 {% block color %}#a5161f{% endblock %}
 {% block body %}
-<main class="phone" id="phone" lang="{{ family.elder_lang }}" data-state="start" data-key="{{ request.view_args.key }}">
-  <p class="asked" id="asked" aria-live="polite">{{ family.asker }}</p>
+<main class="callscreen" id="phone" lang="{{ family.elder_lang }}" data-state="start" data-key="{{ request.view_args.key }}">
+  <div class="asking"><img id="photo" alt="" hidden><p class="asked" id="asked" aria-live="polite">{{ family.asker }}</p></div>
   <div class="dial">
     <svg viewBox="0 0 400 400" aria-hidden="true">
       <circle class="plate" cx="200" cy="200" r="198"/>

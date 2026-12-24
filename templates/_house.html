@@ -1,0 +1,75 @@
+{# The house. Each room is a button; "lit" turns its lights on. Colours come from style.css. #}
+{% macro room(id, name, lit=False, note="") %}
+<button type="button" class="room {{ id }}{% if lit %} lit{% endif %}" data-room="{{ id }}" aria-pressed="false">
+  <svg viewBox="0 0 240 150" aria-hidden="true">{{ caller() }}</svg>
+  <span class="plate"><b>{{ name }}</b><span class="note">{{ note }}</span></span>
+</button>
+{% endmacro %}
+
+{% macro house(lit=[], notes={}) %}
+<div class="house" id="house">
+  <svg class="roof" viewBox="0 0 980 112" aria-hidden="true">
+    <path class="r-line" d="M70 104V30M330 104V30M70 34Q200 48 330 34"/>
+    <g class="washing"><path class="r-red" d="M96 38l44 4v40H96z"/><path class="r-white" d="M156 43l24 1 6 12-9 4v30h-20V60l-8-4z"/><path class="r-yellow" d="M206 45h52v26h-52z"/><path class="r-white" d="M274 42l32-3v44l-32 2z"/></g>
+    <path class="r-line" d="M700 104V20M676 26h48M682 38h36M688 50h24"/>
+    <path class="r-dark" d="M790 44h110v60H790zM800 34h90v10h-90z"/><path class="r-line" d="M808 60h74M808 76h74"/>
+    <path class="r-pot" d="M430 104l-7-28h44l-7 28z"/><path class="r-leaf" d="M445 78c-24-8-24-34-8-46 2 12 8 16 8 22 2-10 10-14 18-14 2 18-4 32-18 38z"/>
+    <path class="r-pot" d="M500 104l-5-20h34l-5 20z"/><path class="r-leaf" d="M512 86c-16-4-18-20-10-30 10 4 12 12 10 18 4-6 10-8 14-6 0 10-4 16-14 18z"/>
+    <path class="r-slab" d="M0 100h980v12H0z"/>
+  </svg>
+  <div class="rooms">
+    {% call room("kitchen", "Kitchen", "kitchen" in lit, notes.get("kitchen", "")) %}
+      <path class="b" d="M0 104h240v46H0z"/><path class="a" d="M0 98h240v8H0z"/>
+      <path class="a" d="M18 34h96v5H18z"/><path class="c" d="M24 12h18v22H24zM46 18h16v16H46zM66 10h18v24H66zM88 20h18v14H88z"/><path class="a" d="M24 18h18v3H24zM66 16h18v3H66z"/>
+      <path class="a" d="M140 86h82v12h-82z"/><path class="c" d="M150 58h34v28h-34z"/><path class="a" d="M146 54h42v5h-42zM163 47h8v8h-8zM184 64h22v5h-22z"/>
+      <path class="d" d="M204 78h16v8h-16z"/><g class="steam"><path d="M160 42q-7-9 0-17t0-17"/><path d="M174 42q-7-9 0-17t0-17"/></g>
+      <path class="a" d="M150 12h72v3h-72z"/><path class="line" d="M205 15v18M216 15v14"/><circle class="a" cx="205" cy="37" r="6"/><circle class="a" cx="216" cy="33" r="5"/>
+      <path class="c" d="M36 78h30l-4 20H40z"/><path class="d" d="M38 78q13-13 26 0z"/><path class="line" d="M84 98l6-34"/><path class="a" d="M78 90h26v8H78z"/>
+      <path class="line" d="M20 114h60v28H20zM92 114h60v28H92zM164 114h60v28h-60z"/>
+    {% endcall %}
+    {% call room("wall", "Family wall", "wall" in lit, notes.get("wall", "")) %}
+      <path class="b" d="M0 118h240v32H0z"/><path class="line" d="M0 118h240"/>
+      {% for x, y, w, h in [(18, 16, 44, 54), (74, 28, 38, 44), (124, 12, 48, 60), (184, 26, 38, 46)] %}
+      <path class="a" d="M{{ x }} {{ y }}h{{ w }}v{{ h }}h-{{ w }}z"/><path class="c" d="M{{ x + 4 }} {{ y + 4 }}h{{ w - 8 }}v{{ h - 8 }}h-{{ w - 8 }}z"/>
+      <circle class="b" cx="{{ x + w / 2 }}" cy="{{ y + h * 0.42 }}" r="{{ w * 0.17 }}"/><path class="d" d="M{{ x + 7 }} {{ y + h - 5 }}q{{ w / 2 - 7 }}-{{ h * 0.44 }} {{ w - 14 }} 0z"/>
+      {% endfor %}
+      <path class="d" d="M52 96h124v24H52z"/><path class="a" d="M40 88h16v38H40zM172 88h16v38h-16zM56 106h116v14H56z"/><path class="c" d="M66 92h22v16H66zM138 92h22v16h-22z"/><path class="line" d="M48 126v10M180 126v10"/>
+      <path class="line" d="M212 134V92"/><path class="d" d="M198 94l6-16h16l6 16z"/><path class="a" d="M202 134h20v4h-20z"/>
+    {% endcall %}
+    {% call room("cupboard", "Cupboard", "cupboard" in lit, notes.get("cupboard", "")) %}
+      <path class="b" d="M0 122h240v28H0z"/>
+      <path class="c" d="M56 26h88v102H56z"/><path class="a" d="M52 22h96v6H52zM98 28h4v100h-4z"/><path class="b" d="M108 36h28v46h-28z"/><path class="line" d="M114 72l16-28M62 44h30M62 50h30M62 56h30"/><path class="a" d="M90 78h5v14h-5zM106 88h12v3h-12zM60 128h8v6h-8zM132 128h8v6h-8z"/>
+      <path class="a" d="M66 6h62v16H66z"/><path class="d" d="M76 6h5v16h-5zM113 6h5v16h-5z"/>
+      <path class="a" d="M168 100h58v30h-58z"/><path class="d" d="M168 100h58v8h-58z"/><path class="c" d="M192 106h10v9h-10z"/>
+      <path class="c" d="M176 84h40v16h-40z"/><path class="a" d="M176 84h40v4h-40z"/>
+      <path class="a" d="M176 18h42v36h-42z"/><path class="c" d="M180 22h34v28h-34z"/><path class="d" d="M182 48l10-14 8 8 6-6 8 12z"/>
+      <path class="line" d="M14 26h28"/><path class="d" d="M18 26h20l-2 58H20z"/>
+    {% endcall %}
+    {% call room("courtyard", "Courtyard", "courtyard" in lit, notes.get("courtyard", "")) %}
+      <path class="c" d="M0 0h240v112H0z"/><path class="b" d="M0 112h240v38H0z"/><path class="line" d="M0 131h240M60 112v19M130 112v19M200 112v19M30 131v19M100 131v19M170 131v19"/>
+      <path class="d" d="M204 0h36v18q-10 16-24 8-16 6-22-8-14-2-14-18z"/>
+      <path class="line" d="M96 0v84M176 0v84"/><g class="swing"><path class="a" d="M88 84h96v9H88z"/><path class="d" d="M96 72h24v12H96z"/></g>
+      <path class="a" d="M24 82h44v36H24zM18 76h56v8H18zM16 116h60v7H16z"/><path class="d" d="M46 76c-22-10-24-34-10-46 4 10 8 12 10 18 4-10 10-14 18-14 4 18-4 34-18 42z"/><path class="c" d="M40 92q6-9 12 0v14H40z"/>
+      <g class="kite"><path class="a" d="M142 16l14 14-14 18-14-18z"/><path class="line" d="M142 48q-8 8 0 14"/></g>
+      <circle class="a" cx="206" cy="122" r="7"/>
+    {% endcall %}
+    {% call room("phone", "Phone", "phone" in lit, notes.get("phone", "")) %}
+      <path class="b" d="M0 118h240v32H0z"/>
+      <path class="c" d="M168 14h48v56h-48z"/><path class="a" d="M168 14h48v13h-48z"/><path class="line" d="M174 36h36M174 46h36M174 56h36"/>
+      <path class="a" d="M54 88h92v7H54z"/><path class="line" d="M62 95v40M138 95v40"/><path class="c" d="M66 88h68l-6 12-6-8-6 8-6-8-6 8-6-8-6 8-6-8-6 8z"/>
+      <path class="d" d="M72 86l10-30h36l10 30z"/><circle class="c" cx="100" cy="70" r="11"/><circle class="d" cx="100" cy="70" r="4"/><path class="d" d="M64 54q0-16 16-16h40q16 0 16 16v3h-18v-7H82v7H64z"/>
+      <path class="line" d="M128 80q16 8 8 22t8 22"/>
+      <path class="a" d="M176 90h42v8h-42zM210 56h8v42h-8zM178 98h6v36h-6zM210 98h6v36h-6z"/>
+      <path class="line" d="M26 0v22"/><path class="lamp" d="M12 36l8-14h12l8 14z"/>
+    {% endcall %}
+    {% call room("door", "Front door", "door" in lit, notes.get("door", "")) %}
+      <path class="b" d="M0 122h240v28H0z"/>
+      <path class="a" d="M64 18h96v106H64z"/><path class="d" d="M72 26h38v98H72zM114 26h38v98h-38z"/><path class="line" d="M80 36h22v34H80zM80 80h22v34H80zM122 36h22v34h-22zM122 80h22v34h-22z"/><circle class="c" cx="106" cy="78" r="3"/><circle class="c" cx="118" cy="78" r="3"/>
+      <path class="lamp" d="M60 16h104l-6 14-7-7-7 12-7-12-7 14-7-14-7 14-7-14-7 14-7-12-7 12-7-14-7 14-7-7z"/>
+      <path class="a" d="M178 92h48v34h-48z"/><path class="line" d="M194 92v-8h16v8"/><path class="c" d="M184 92h5v34h-5zM215 92h5v34h-5z"/>
+      <path class="c" d="M190 28h28v28h-28z"/><path class="line" d="M197 48v-12h4l6 9v-9M211 36v12"/>
+      <path class="a" d="M16 130h9v14h-9zM30 130h9v14h-9z"/><path class="line" d="M28 12v90"/><path class="d" d="M18 100q10 14 20 0z"/>
+    {% endcall %}
+  </div>
+</div>
+{% endmacro %}

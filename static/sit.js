@@ -4,6 +4,7 @@ const mainButton = document.getElementById("main");
 const again = document.getElementById("again");
 const finishButton = document.getElementById("finish");
 const asked = document.getElementById("asked");
+const photo = document.getElementById("photo");
 const ring = document.getElementById("ring");
 const api = `/api/sit/${phone.dataset.key}`;
 
@@ -48,9 +49,14 @@ function play(data, then) {
   player.currentTime = 0;
   player.play().catch(then);
 }
+function showPhoto(address) {
+  photo.hidden = !address;
+  if (address) photo.src = address;
+}
 function askQuestion(data) {
   story = data.story;
   asked.textContent = data.question;
+  if ("photo" in data) showPhoto(data.photo);
   show("playing");
   play(data, () => phone.dataset.state === "playing" && show("ready"));
 }
@@ -121,6 +127,7 @@ function next(data) {
   post(`/letter/${data.story}`).catch(() => {});
   story = null; answered = 0;
   asked.textContent = data.text;
+  showPhoto(null);
   microphone.getTracks().forEach(track => track.stop());
   show("start");
   play(data, () => {});
