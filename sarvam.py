@@ -138,12 +138,13 @@ def write_letter(family, turns):
         f"CALL: one specific question in {mine} that {family['asker']} could ask {family['elder']} on their next "
         "phone call, about something left untold")
     letter = None
-    for temperature in (0.3, 0.6):
-        text = _ask_model("sarvam-105b", system, _transcript(turns), temperature=temperature, max_tokens=4000)
+    # Reasoning is off: it can use up the whole reply before any of the letter is written.
+    for model in ("sarvam-105b", "sarvam-105b-conversations"):
+        text = _ask_model(model, system, _transcript(turns), temperature=0.3, max_tokens=2500, reasoning_effort=None)
         letter = _read_letter(text)
         if letter and all(in_script(letter[field], target) for field in ("title", "story", "ask_next")):
             break
-        log.warning("Letter not usable: %d characters, readable: %s", len(text), bool(letter))
+        log.warning("%s letter not usable: %d characters, readable: %s", model, len(text), bool(letter))
     if not letter:
         letter = {"title": translate(turns[0]["question"], source, target),
                   "story": "\n\n".join(turn["heard"] for turn in turns), "quote": "", "people": [],
