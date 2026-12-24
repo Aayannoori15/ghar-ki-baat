@@ -20,6 +20,7 @@ LETTER = {"title": "T", "story": "S", "quote": "", "quote_meaning": "", "people"
 def family(monkeypatch):
     monkeypatch.setattr(sarvam, "hear", lambda clips, language: "we had a mango tree")
     monkeypatch.setattr(sarvam, "translate", lambda text, source, target: text)
+    monkeypatch.setattr(sarvam, "phrase_question", lambda family, question, source: question)
     monkeypatch.setattr(sarvam, "speak", lambda text, language: "")
     monkeypatch.setattr(sarvam, "follow_up", lambda family, turns: f"follow up {len(turns)}?")
     monkeypatch.setattr(sarvam, "write_letter", lambda family, turns: LETTER)
@@ -109,3 +110,31 @@ def test_wrong_language_is_noticed():
     assert not sarvam.in_script("जब मैं छोटी थी", "en-IN")
     assert sarvam.in_script("ஒரு மாமரம் இருந்தது", "ta-IN")
     assert not sarvam.in_script("There was a tree", "ta-IN")
+
+
+FAMILY = {"elder": "Dadi", "asker": "Aayan", "elder_lang": "hi-IN", "asker_lang": "en-IN"}
+TURNS = [{"question": "क्या याद है?", "heard": "मुझे याद है। सावित्री शाम तक पेड़ पर ही बैठी रही।"}]
+REPLY = """**TITLE:** The mango tree
+STORY: I remember it.
+
+Savitri stayed in the tree.
+QUOTE: "सावित्री शाम तक पेड़ पर ही बैठी रही।"
+PEOPLE: Savitri = a friend; Ravi = the watchman
+CALL: How did Savitri get down?"""
+
+
+def test_letter_is_read_from_the_reply(monkeypatch):
+    monkeypatch.setattr(sarvam, "_ask_model", lambda *args, **options: REPLY)
+    monkeypatch.setattr(sarvam, "translate", lambda text, source, target: f"English: {text}")
+    letter = sarvam.write_letter(FAMILY, TURNS)
+    assert letter["title"] == "The mango tree" and letter["story"].count("\n\n") == 1
+    assert letter["quote"] == "सावित्री शाम तक पेड़ पर ही बैठी रही।"
+    assert [p["name"] for p in letter["people"]] == ["Savitri", "Ravi"]
+    assert letter["ask_next"] == "How did Savitri get down?"
+
+
+def test_there_is_always_a_letter(monkeypatch):
+    monkeypatch.setattr(sarvam, "_ask_model", lambda *args, **options: "")
+    monkeypatch.setattr(sarvam, "translate", lambda text, source, target: "In English")
+    letter = sarvam.write_letter(FAMILY, TURNS)
+    assert letter["story"] == "In English" and letter["title"] and letter["ask_next"] and letter["quote"]

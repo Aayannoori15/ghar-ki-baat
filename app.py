@@ -279,9 +279,9 @@ def clip(key, clip_id):
 
 
 def add_question(family, question, language):
-    translated = sarvam.translate(question, language, family["elder_lang"])
+    ask_now = sarvam.phrase_question(family, question, language)
     with database() as db:
-        return db.add("stories", family_id=family["id"], question=question, ask_now=translated,
+        return db.add("stories", family_id=family["id"], question=question, ask_now=ask_now,
                       status="waiting", created=time.time(), changed=time.time())
 
 

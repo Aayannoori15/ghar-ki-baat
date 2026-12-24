@@ -21,9 +21,9 @@ You can also ask your own questions and write back. They hear your reply before 
 | Product | Job |
 |---|---|
 | Saaras (`saaras:v4`) | Understands the spoken answers |
-| Sarvam 105B (`sarvam-105b-conversations`) | Asks follow-up questions in the grandparent's language |
-| Sarvam 105B (`sarvam-105b`) | Writes the letter as structured output |
-| Mayura (`mayura:v1`) | Translates questions and replies into everyday speech |
+| Sarvam 105B (`sarvam-105b-conversations`) | Words the questions and asks follow-ups in the grandparent's language |
+| Sarvam 105B (`sarvam-105b`) | Writes the letter |
+| Mayura (`mayura:v1`) | Translates greetings, replies and quotes into everyday speech |
 | Bulbul (`bulbul:v3`) | Speaks to the grandparent |
 
 Languages: Hindi, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu.

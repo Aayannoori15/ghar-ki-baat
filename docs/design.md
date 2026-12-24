@@ -32,5 +32,5 @@ letter ends with one thing to ask on the next phone call.
 
 ## Sarvam products
 
-Saaras hears the answer, Sarvam 105B asks the follow-ups and writes the letter, Mayura translates
-questions and messages, Bulbul speaks to the grandparent.
+Saaras hears the answer, Sarvam 105B words the questions, asks the follow-ups and writes the letter,
+Mayura translates replies and quotes, Bulbul speaks to the grandparent.
