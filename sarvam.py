@@ -134,7 +134,8 @@ def write_letter(family, turns):
         "what was said: add no names, dates, feelings or details. Put a blank line between paragraphs. No greeting "
         "or sign-off.\n"
         f"QUOTE: the most memorable sentence, copied exactly from an answer, in {theirs}\n"
-        f"PEOPLE: each person mentioned as name = who they are in {mine}, separated by semicolons, or none\n"
+        f"PEOPLE: each named person as name = who they are to {family['elder']}, in {mine}, for example "
+        f"\"{family['elder']}'s sister\", separated by semicolons, or none\n"
         f"RECIPE: only if an answer explains how a dish is made, write dish | ingredients separated by semicolons | "
         f"steps separated by semicolons, in {mine}, keeping amounts as they were said. Otherwise write none\n"
         f"ROOM: one word for what the memory is mostly about: kitchen (food), courtyard (childhood, school, games, "
@@ -174,8 +175,10 @@ def line_to_say(family, letter):
                 "sarvam-105b-conversations",
                 f"{family['asker']} is about to phone their grandparent {family['elder']} and speaks little "
                 f"{LANGUAGES[source][1]}. Write one short, warm line of at most 14 easy words in spoken "
-                f"{LANGUAGES[source][1]}, in its native script, that {family['asker']} can say about this story. Speak "
-                "to the grandparent respectfully. Avoid any verb form that shows whether the speaker is a man or a "
+                f"{LANGUAGES[source][1]}, in its native script, that {family['asker']} can say about this story. It is "
+                f"{family['elder']}'s own memory from long ago: \"I\" and \"my\" in it mean {family['elder']}, and "
+                f"{family['asker']} was not there. Say how it felt to hear it, or ask to hear more, naming one detail "
+                "and whose it was. Speak to the grandparent respectfully. Avoid any verb form that shows whether the speaker is a man or a "
                 "woman, and avoid English words. Reply with the line only.",
                 f"{letter['title']}\n{letter['story']}", temperature=0.4, max_tokens=200), source)
         except Unclear:
