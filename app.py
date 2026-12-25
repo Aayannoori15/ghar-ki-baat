@@ -488,11 +488,16 @@ def ask_more(key, story_id):
         earlier = thread_turns(db, story)
     spend(family)
     recipe = story["kind"] == "recipe"
-    try:
-        ask_now = sarvam.follow_up(family, [], earlier, (), False, recipe)
-    except sarvam.Unclear:
-        raise Problem(f"{family['elder']} seems to have covered everything. Ask on your next call instead.")
-    question = sarvam.translate(ask_now, family["elder_lang"], family["asker_lang"])
+    # A recipe card already lists what was never said, so ask that first.
+    question = next(iter(read_letter(story)["recipe"].get("missing", [])), None) if recipe else None
+    if question:
+        ask_now = sarvam.phrase_question(family, question, family["asker_lang"])
+    else:
+        try:
+            ask_now = sarvam.follow_up(family, [], earlier, (), False, recipe)
+        except sarvam.Unclear:
+            raise Problem(f"{family['elder']} seems to have covered everything. Ask on your next call instead.")
+        question = sarvam.translate(ask_now, family["elder_lang"], family["asker_lang"])
     add_question(family, question, None, story["room"], photo_id=story["photo_id"], parent_id=root, ask_now=ask_now,
                  kind=story["kind"], dish=story["dish"])
     return jsonify(question=question)

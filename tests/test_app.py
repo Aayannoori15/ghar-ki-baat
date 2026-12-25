@@ -26,7 +26,8 @@ def family(monkeypatch):
     monkeypatch.setattr(sarvam, "follow_up", lambda family, turns, *rest: f"follow up {len(turns)}?")
     monkeypatch.setattr(sarvam, "notice", lambda heard: {"tender": False, "stop": False})
     monkeypatch.setattr(sarvam, "write_letter", lambda family, turns: LETTER)
-    monkeypatch.setattr(sarvam, "frame_recipe", lambda family, turns, dish: {"dish": dish, "steps": [t["heard"] for t in turns]})
+    monkeypatch.setattr(sarvam, "frame_recipe", lambda family, turns, dish: {"dish": dish, "steps": [t["heard"] for t in turns],
+                                                                           "missing": ["How much milk?"]})
     monkeypatch.setattr(web, "TOTAL_LIMIT", 10**9)
     return start()
 
@@ -364,7 +365,9 @@ def test_recipe_is_asked_for_and_built_over_visits(family):
     told = browser.get(f"/api/book/{book}").json["stories"][0]
     assert told["kind"] == "recipe" and told["room"] == "kitchen" and len(told["letter"]["recipe"]["steps"]) == 5
     browser.post(f"/api/book/{book}/more/{story['story']}")
-    again = browser.post(f"/api/sit/{sit}/begin").json["story"]
+    again = browser.post(f"/api/sit/{sit}/begin").json
+    assert again["question"] == "How much milk?"  # the gap shown on the card
+    again = again["story"]
     answer(browser, sit, again)
     browser.post(f"/api/sit/{sit}/finish", data={"story": again})
     browser.post(f"/api/sit/{sit}/letter/{again}")
