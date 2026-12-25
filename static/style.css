@@ -115,10 +115,35 @@ main > .page { padding-top:48px; padding-bottom:16px; }
 .example-line p { margin-top:4px; } .example-line .quote { font-size:29px; }
 .address .go { justify-self:start; margin-top:6px; }
 
+.flip { grid-template-columns:300px 1fr; }
+.diary { background:#fffdf4; border-left:12px solid #c5413f; padding:20px 20px 22px; }
+.diary p { font-size:18px; margin:0 0 10px; } .diary .quote { font-size:22px; margin:16px 0 0; }
+.address .own { border-top:2px dashed var(--flap); padding-top:20px; }
+.mine { text-align:center; padding:30px 18px 6px; } .mine h2 { font-size:29px; }
+.mine ul { list-style:none; margin:16px 0 0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:14px 28px; }
+.mine li { display:grid; }
+
+/* The tour */
+.offer { border:0; padding:30px 32px; max-width:460px; background:var(--sheet); color:var(--ink); border-top:14px solid var(--phone); }
+.offer h2 { font-size:31px; } .offer p { margin:10px 0 18px; font-size:21px; }
+.offer::backdrop { background:rgba(12,18,54,.78); }
+.tour { position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:transparent; overflow:hidden; }
+.tour::backdrop { background:transparent; }
+.spot { position:absolute; box-shadow:0 0 0 200vmax rgba(12,18,54,.8); outline:5px solid var(--bulb); transition:left .3s,top .3s,width .3s,height .3s; }
+.tip { position:absolute; width:min(400px,calc(100vw - 28px)); background:#fff; color:var(--ink); padding:20px 24px; }
+.tip h2 { font-size:27px; } .tip p { margin:6px 0 14px; } #tour-count { margin-left:auto; }
+
 /* Inside a family's house */
-.strip { display:grid; grid-template-columns:1fr 1fr; background:var(--ink); color:#fff; }
-.strip > div { padding:24px max(20px,calc(50vw - 490px)) 28px; }
-.strip > div:first-child { padding-right:32px; } .strip > div:last-child { padding-left:32px; background:#26378c; }
+.strip { display:grid; grid-template-columns:1.15fr 1fr 1fr; background:var(--ink); color:#fff; }
+.strip > div { padding:24px 28px 28px; }
+.strip > div:first-child { background:#26378c; padding-left:max(20px,calc(50vw - 490px)); }
+.strip > div:last-child { background:#26378c; padding-right:max(20px,calc(50vw - 490px)); }
+.strip .plain { font-size:17px; text-align:left; }
+.quick { display:grid; gap:8px; } .quick label { font-weight:700; }
+.quick .field,.quick input { color:var(--ink); }
+.strip .small { border-color:#fff; color:#fff; }
+.speakable { display:flex; gap:8px; align-items:stretch; } .speakable .field { min-width:0; flex:1; }
+.small.on { background:var(--bulb); color:var(--ink) !important; border-color:var(--bulb); }
 .strip h2 { font-size:25px; } .strip .next { margin:6px 0 16px; }
 .strip :focus-visible { outline-color:#fff; }
 .next { font-size:21px; line-height:1.4; }
@@ -147,6 +172,12 @@ summary { cursor:pointer; min-height:44px; padding:8px 0; text-decoration:underl
 .recipe h4 { font-family:"Rozha One",serif; font-weight:400; font-size:29px; margin:0 0 12px; }
 .recipe div { display:grid; grid-template-columns:1fr 1.5fr; gap:26px; }
 .recipe ul,.recipe ol { margin:0; padding-left:1.2em; } .recipe li { margin-bottom:6px; }
+.paper { background:var(--sheet); padding:24px 7%; margin-bottom:26px; }
+.paper h4 { margin:0 0 8px; font-size:19px; }
+.paper > p { margin-bottom:.7em; } .paper .recipe { padding:18px 6% 20px; }
+.narration { font-size:23px; line-height:1.5; margin-bottom:10px; }
+.care { font-size:18px !important; margin-top:8px; }
+.flap p { margin-top:4px; }
 .frames { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:26px 20px; margin-top:24px; }
 .frame { text-align:center; }
 .frame .face { display:grid; place-items:center; aspect-ratio:4/5; background:#fff3e6; border:12px solid #8c2f2b; font:400 74px/1 "Rozha One","Noto Serif",serif; }
@@ -184,7 +215,7 @@ summary { cursor:pointer; min-height:44px; padding:8px 0; text-decoration:underl
 
 @media (max-width:520px) {
   .pair { grid-template-columns:1fr; }
-  .page .go,.strip .go { width:100%; }
+  .page .go,.strip .go,.offer .go { width:100%; }
   .recipe div { grid-template-columns:1fr; }
   .asks li { flex-direction:column; align-items:flex-start; gap:8px; }
 }
@@ -193,7 +224,8 @@ summary { cursor:pointer; min-height:44px; padding:8px 0; text-decoration:underl
   .plate { padding:5px 9px 8px; } .plate b { font-size:18px; } .plate .note { font-size:15px; }
   .roof { width:162%; margin-left:-5%; } .house { overflow:hidden; }
   .masthead,.two,.strip { grid-template-columns:1fr; }
+  .flip > .diary { order:2; }
   .handset { max-width:270px; margin:0 auto; }
   .strip > div,.strip > div:first-child,.strip > div:last-child { padding:22px 20px 24px; }
 }
-@media (prefers-reduced-motion:reduce) { .ring,.room * { animation:none !important; transition:none !important; } }
+@media (prefers-reduced-motion:reduce) { .ring,.room *,.spot { animation:none !important; transition:none !important; } }

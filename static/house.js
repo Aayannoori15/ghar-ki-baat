@@ -9,3 +9,10 @@ function onRoom(action) {
     if (room) action(room.dataset.room);
   });
 }
+// Houses opened on this device, so nobody has to hunt for a link. Kept only in this browser.
+function myHouses() {
+  try { return JSON.parse(localStorage.getItem("houses")) || []; } catch { return []; }
+}
+function saveHouses(houses) {
+  try { localStorage.setItem("houses", JSON.stringify(houses.slice(0, 20))); } catch {}
+}

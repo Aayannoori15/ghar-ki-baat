@@ -1,6 +1,7 @@
 // The grandchild's page: a house whose rooms hold letters, recipes, people, photos and the next call.
 const book = document.getElementById("book");
-const { key, elder, link, language } = book.dataset;
+const { key, elder, language, invite, mine:myLanguage } = book.dataset;
+let link = book.dataset.link;
 const panel = document.getElementById("panel");
 const notice = document.getElementById("notice");
 const api = `/api/book/${key}`;
@@ -61,6 +62,8 @@ function drawLetter(story) {
   } else {
     const { title, story:words, quote, quote_meaning, ask_next } = story.letter;
     flap.append(make("h3", title));
+    const before = story.parent && data.stories.find(s => s.id === story.parent);
+    if (before?.letter) flap.append(make("p", `Continues “${before.letter.title}”`));
     const body = make("div", "", "sheet story");
     if (story.photo) body.append(Object.assign(make("img", "", "snap"), { src:story.photo, alt:`The photo ${elder} was asked about` }));
     words.split(/\n+/).filter(Boolean).forEach(p => body.append(make("p", p)));
@@ -81,6 +84,7 @@ function drawLetter(story) {
     if (ask_next) {
       const ask = make("div", "", "call");
       ask.append(make("h4", `Ask ${elder} when you call`), make("p", ask_next));
+      if (story.tender) ask.append(make("p", "This was a tender memory. Ask only if the moment feels right.", "care"));
       letter.append(ask);
     }
   }
@@ -93,6 +97,15 @@ function drawLetter(story) {
     form.onsubmit = e => submit(e, "/message", `${elder} will hear your reply next time.`);
     reply.append(make("summary", "Write back"), form);
     under.append(reply);
+    const root = story.parent || story.id;
+    if (!data.stories.some(s => (s.parent === root) && s.status !== "done")) {
+      const more = button("Ask more about this", "plain", async () => {
+        more.disabled = true;
+        try { const { question } = await call(`/more/${story.id}`, new FormData()); tell(`Added: ${question}`); await load(true); }
+        catch (error) { tell(error.message, true); more.disabled = false; }
+      });
+      under.prepend(more);
+    }
   }
   const remove = make("button", "Delete", "plain");
   remove.type = "button";
@@ -122,6 +135,42 @@ function field(form, tag, name, label, options = {}) {
   return input;
 }
 
+// A microphone beside a text field. Sarvam Dictate writes down what you say.
+function speakInto(input) {
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return;
+  const wrap = make("div", "", "speakable"), mic = make("button", "Speak", "small");
+  mic.type = "button";
+  if (!input.parentElement.classList.contains("speakable")) { input.replaceWith(wrap); wrap.append(input); }
+  input.parentElement.append(mic);
+  let recorder = null, timer = null;
+  mic.onclick = async () => {
+    if (recorder) return recorder.stop();
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio:true }); }
+    catch { return tell("Allow the microphone to speak your note.", true); }
+    const type = ["audio/webm", "audio/mp4"].find(t => MediaRecorder.isTypeSupported(t)), pieces = [];
+    recorder = new MediaRecorder(stream, { mimeType:type, audioBitsPerSecond:32000 });
+    recorder.ondataavailable = e => pieces.push(e.data);
+    recorder.onstop = async () => {
+      clearTimeout(timer);
+      stream.getTracks().forEach(t => t.stop());
+      mic.textContent = "Writing…"; mic.disabled = true;
+      const form = new FormData();
+      form.append("audio", new Blob(pieces, { type:recorder.mimeType }), "note");
+      recorder = null;
+      try {
+        const { text } = await call("/dictate", form);
+        input.value = `${input.value} ${text}`.trim().slice(0, input.maxLength > 0 ? input.maxLength : 1000);
+        input.focus();
+      } catch (error) { tell(error.message, true); }
+      mic.textContent = "Speak"; mic.disabled = false; mic.classList.remove("on");
+    };
+    recorder.start();
+    mic.textContent = "Stop"; mic.classList.add("on");
+    timer = setTimeout(() => recorder?.stop(), 28000);
+  };
+}
+
 function daysSince(time) {
   const midnight = t => new Date(t).setHours(0, 0, 0, 0);
   const days = Math.round((midnight(Date.now()) - midnight(time * 1000)) / 864e5);
@@ -135,8 +184,8 @@ function drawHouse() {
     phone: [!!last && now - last.created < WEEK, last ? `Called ${daysSince(last.created)}` : "No calls yet"],
   };
   for (const id in HOUSE.rooms) {
-    const n = told(id).filter(s => s.letter).length;
-    notes[id] = [n > 0, n ? count(n, "story", "stories") : "Still dark"];
+    const n = told(id).filter(s => s.letter).length, pages = data.papers.filter(p => p.room === id && p.words).length;
+    notes[id] = [n + pages > 0, [n && count(n, "story", "stories"), pages && count(pages, "page", "pages")].filter(Boolean).join(", ") || "Still dark"];
   }
   let lit = 0;
   for (const id in notes) {
@@ -151,6 +200,13 @@ function drawHouse() {
   document.getElementById("next").textContent = waiting.length
     ? waiting.at(-1).question + (waiting.length > 1 ? ` (${waiting.length - 1} more after that)` : "")
     : "We'll pick one, unless you choose a room and ask your own.";
+  const news = waiting.length + data.unplayed;
+  document.getElementById("send").textContent = news && data.stories.some(s => s.status !== "waiting") ? `Tell ${elder} there's something new` : `Send ${elder} the link`;
+  document.getElementById("send").href = `https://wa.me/?text=${encodeURIComponent(`${invite} ${link}`)}`;
+  const theirs = data.days.find(d => d.side === "elder");
+  document.getElementById("daycount").textContent = data.moments.length
+    ? `${count(data.moments.length, "thing", "things")} kept so far. Send your day when you're ready.`
+    : theirs && daysSince(theirs.created) === "today" ? `${elder} sent you their day today.` : `Small things are worth telling ${elder}.`;
   document.getElementById("lastcall").textContent = !last ? `Log your first call to ${elder} to turn on the phone room.`
     : now - last.created < WEEK ? `You talked ${daysSince(last.created)}.` : `You last talked ${daysSince(last.created)}. The light has gone out.`;
 }
@@ -168,10 +224,22 @@ function photoForm() {
   const form = make("form", "", "composer");
   const file = field(form, "input", "photo", "Choose an old photo", { type:"file", accept:"image/*", required:true });
   field(form, "input", "question", "Your question", { value:HOUSE.photoQuestion, maxLength:300, required:true });
-  form.append(make("button", `Show it to ${elder}`, "go"));
+  const idea = button("Suggest a question from this photo", "small", async () => {
+    if (!file.files[0]) return tell("Choose a photo first.", true);
+    idea.disabled = true; idea.textContent = "Looking at the photo…";
+    try {
+      const body = new FormData();
+      body.append("photo", await shrink(file.files[0]), "photo.jpg");
+      form.elements.question.value = (await call("/photo-idea", body)).question;
+    } catch (error) { tell(error.message, true); }
+    idea.disabled = false; idea.textContent = "Suggest a question from this photo";
+  });
+  const row = make("div", "", "row");
+  row.append(make("button", `Show it to ${elder}`, "go"), idea);
+  form.append(row);
   form.onsubmit = async event => {
     event.preventDefault();
-    const send = form.querySelector("button");
+    const send = form.querySelector(".go");
     send.disabled = true;
     try {
       const body = new FormData(form);
@@ -185,12 +253,135 @@ function photoForm() {
   };
   return form;
 }
-async function shrink(file) {
+async function shrink(file, longest = 1200) {
   const picture = await createImageBitmap(file).catch(() => { throw new Error("That file isn't a photo we can use. Try a different one."); });
-  const scale = Math.min(1, 1200 / Math.max(picture.width, picture.height));
+  const scale = Math.min(1, longest / Math.max(picture.width, picture.height));
   const canvas = Object.assign(document.createElement("canvas"), { width:picture.width * scale, height:picture.height * scale });
   canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
   return new Promise(done => canvas.toBlob(done, "image/jpeg", .82));
+}
+
+// ---- Old letters and handwritten recipes, read by Document AI ----
+
+function paperForm(room) {
+  const recipe = room === "kitchen", form = make("form", "", "composer");
+  const file = field(form, "input", "photo", recipe ? "Photograph a handwritten recipe" : "Photograph an old letter, card or diary page", { type:"file", accept:"image/*", required:true, id:"paper-field" });
+  const pick = field(form, "select", "language", "Written in");
+  for (const code in HOUSE.languages) pick.add(new Option(HOUSE.languages[code], code));
+  pick.value = HOUSE.theirLanguage;
+  form.append(Object.assign(make("input"), { type:"hidden", name:"room", value:room }), make("button", "Read it for me", "go"));
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const send = form.querySelector(".go");
+    send.disabled = true;
+    try {
+      const body = new FormData(form);
+      body.set("photo", await shrink(file.files[0], 2200), "paper.jpg");
+      await call("/paper", body);
+      tell("Reading it now. This can take a minute.");
+      await load(true);
+    } catch (error) { tell(error.message, true); }
+    send.disabled = false;
+  };
+  return form;
+}
+function drawPaper(paper) {
+  const box = make("article", "", "paper");
+  box.append(Object.assign(make("img", "", "snap"), { src:paper.photo, alt:"The page you photographed" }));
+  if (paper.status === "reading") box.append(make("p", "Reading this page…"));
+  else if (paper.status === "unreadable") box.append(make("p", "The writing couldn't be read. Try again in brighter light, with the page flat and filling the photo."));
+  else {
+    if (paper.recipe) box.append(drawRecipe(paper.recipe));
+    else paper.meaning.split(/\n+/).filter(Boolean).forEach(line => box.append(make("p", line)));
+    const original = make("details");
+    original.append(make("summary", "The words as written"));
+    paper.words.split(/\n+/).filter(Boolean).forEach(line => original.append(make("p", line)));
+    const ask = make("form", "", "composer");
+    field(ask, "input", "question", `Ask ${elder} about it`, { id:`q${paper.id}`, maxLength:300, required:true, value:paper.room === "kitchen" ? "Who wrote this recipe, and when was it made?" : "Who wrote this, and what was happening then?" });
+    ask.append(make("button", `Show it to ${elder}`, "small"));
+    ask.onsubmit = e => submit(e, `/paper/${paper.id}/ask`, `Added. ${elder} will see the page with the question.`);
+    box.append(original, ask);
+  }
+  if (paper.status !== "reading") box.append(sureButton("Delete", "Delete this page for good?", () => call(`/paper/${paper.id}/delete`, new FormData())));
+  return box;
+}
+function sureButton(label, question, action) {
+  const b = button(label, "plain", async () => {
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = question; return; }
+    b.disabled = true;
+    try { await action(); await load(true); } catch (error) { tell(error.message, true); b.disabled = false; }
+  });
+  return b;
+}
+
+// ---- The day ----
+
+function dayRoom() {
+  panel.append(make("h2", "Your day"), make("p", `Keep small things as they happen. When you send them, ${elder} hears one story of your day in ${language}.`, "lead"));
+  if (data.moments.length) {
+    const list = make("ul", "", "asks");
+    data.moments.forEach(m => {
+      const item = make("li"), words = make("span");
+      if (m.at) words.append(make("b", `${m.at} `));
+      words.append(m.words);
+      const remove = button("Remove", "small", async () => {
+        try { await call(`/moment/${m.id}/delete`, new FormData()); await load(true); } catch (error) { tell(error.message, true); }
+      });
+      remove.setAttribute("aria-label", `Remove: ${m.words}`);
+      item.append(words, remove);
+      list.append(item);
+    });
+    const draft = make("div"), put = button("Put my day together", "go", async () => {
+      put.disabled = true; put.textContent = "Putting it together…";
+      try { showDraft(draft, await call("/day", new FormData())); put.textContent = "Make it again"; put.className = "small"; }
+      catch (error) { tell(error.message, true); put.textContent = "Put my day together"; }
+      put.disabled = false;
+    });
+    panel.append(list, draft, put);
+  } else panel.append(make("p", "Nothing kept yet today. Add the first thing in the box above."));
+
+  const theirs = data.days.filter(d => d.side === "elder"), sent = data.days.filter(d => d.side === "asker");
+  if (theirs.length) {
+    panel.append(make("h3", `Days ${elder} sent you`));
+    theirs.forEach(day => panel.append(drawDay(day, true)));
+  }
+  if (sent.length) {
+    panel.append(make("h3", "Days you sent"));
+    sent.slice(0, 7).forEach(day => panel.append(drawDay(day, false)));
+  }
+}
+function showDraft(place, day) {
+  const box = make("div", "", "sayit"), row = make("div", "", "row");
+  box.append(make("h4", `${elder} will hear this in your chosen voice`), make("p", day.words, "narration"));
+  if (day.meaning && day.meaning !== day.words) box.append(make("p", day.meaning));
+  const send = button(`Send my day to ${elder}`, "go", async () => {
+    send.disabled = true;
+    try { await call(`/day/${day.id}/send`, new FormData()); tell(`Sent. ${elder} will hear it on their next visit.`); await load(true); }
+    catch (error) { tell(error.message, true); send.disabled = false; }
+  });
+  row.append(listenButton([`data:audio/mpeg;base64,${day.audio}`], "Listen first"), send);
+  box.append(row);
+  place.replaceChildren(box);
+}
+function drawDay(day, theirs) {
+  const box = make("article", "", "paper"), row = make("div", "", "row");
+  box.append(make("h4", theirs ? `${elder}'s day, ${daysSince(day.created)}` : `Sent ${daysSince(day.created)}`));
+  (theirs ? day.words : day.meaning || day.words).split(/\n+/).filter(Boolean).forEach(line => box.append(make("p", line)));
+  if (theirs) {
+    const read = button("Read it to me", "go", async () => {
+      read.disabled = true;
+      try {
+        const { audio } = await call(`/day/${day.id}/listen`, new FormData());
+        const player = listenButton([`data:audio/mpeg;base64,${audio}`], "Read it to me");
+        read.replaceWith(player); player.click();
+      } catch (error) { tell(error.message, true); read.disabled = false; }
+    });
+    row.append(read);
+    if (day.clips.length) row.append(listenButton(day.clips, `Hear ${elder} say it`));
+  }
+  row.append(sureButton("Delete", "Delete this day for good?", () => call(`/day/${day.id}/delete`, new FormData())));
+  box.append(row);
+  return box;
 }
 
 function drawRecipe({ dish, ingredients, steps }) {
@@ -207,7 +398,10 @@ function storyRoom(id) {
   panel.append(make("h2", name), make("p", about, "lead"));
   if (id === "kitchen") stories.forEach(s => s.letter?.recipe && panel.append(drawRecipe(s.letter.recipe)));
   stories.forEach(s => panel.append(drawLetter(s)));
-  if (id === "cupboard") panel.append(make("h3", "Ask about an old photo"), photoForm());
+  const papers = data.papers.filter(p => p.room === id);
+  papers.forEach(p => panel.append(drawPaper(p)));
+  if (id === "cupboard") panel.append(make("h3", "Ask about an old photo"), photoForm(), make("h3", "Have an old letter read to you"), paperForm(id));
+  if (id === "kitchen") panel.append(make("h3", "Save a handwritten recipe"), paperForm(id));
   const asked = new Set(data.stories.map(s => s.question)), left = HOUSE.questions[id].filter(q => !asked.has(q));
   panel.append(make("h3", stories.length ? "Ask for another story" : `Ask ${elder} for a story to turn on this light`));
   if (left.length) {
@@ -269,7 +463,7 @@ function phoneRoom() {
 
   const done = make("form");
   done.append(make("h3", "Then ask"));
-  const ideas = letters.filter(s => s.letter.ask_next && !s.asked_on_call).slice(0, 3).map(s => [s.letter.ask_next, s.id]);
+  const ideas = letters.filter(s => s.letter.ask_next && !s.asked_on_call && !s.tender).slice(0, 3).map(s => [s.letter.ask_next, s.id]);
   HOUSE.starters.slice(0, 3 - ideas.length).forEach(text => ideas.push([text, ""]));
   ideas.forEach(([text, id]) => {
     const tick = make("label", "", "tick"), box = Object.assign(make("input"), { type:"checkbox", name:"asked", value:id });
@@ -293,6 +487,7 @@ function phoneRoom() {
   done.append(make("h3", "Call"), number, make("h3", "After the call"));
   const after = make("div", "", "composer");
   field(after, "textarea", "note", "Anything you want to remember (optional)", { rows:3, maxLength:500 });
+  speakInto(after.querySelector("textarea"));
   after.append(make("button", "We talked", "go"));
   done.append(after);
   done.onsubmit = e => submit(e, "/call", "The phone room is lit for a week.");
@@ -323,7 +518,8 @@ function newestLetters() {
 
 function drawPanel() {
   panel.replaceChildren();
-  if (open === "wall") wallRoom();
+  if (open === "day") dayRoom();
+  else if (open === "wall") wallRoom();
   else if (open === "phone") phoneRoom();
   else if (HOUSE.rooms[open]) storyRoom(open);
   else newestLetters();
@@ -338,17 +534,38 @@ function enter(room) {
 
 async function load(force = true) {
   data = await call("");
-  const now = JSON.stringify([data.stories.map(s => [s.id, s.status]), data.people, data.calls]);
+  const now = JSON.stringify([data.stories.map(s => [s.id, s.status]), data.people, data.calls, data.moments, data.days.map(d => d.id), data.papers.map(p => [p.id, p.status])]);
   drawHouse();
   if (now !== seen && (force || !seen)) { seen = now; drawPanel(); }
   // If the other phone closed before its letter was written, finish it from here.
   data.stories.filter(s => ["told", "writing"].includes(s.status)).forEach(s => call(`/letter/${s.id}`, new FormData()).catch(() => {}));
+  data.papers.filter(p => p.status === "reading").forEach(p => call(`/paper/${p.id}`, new FormData()).then(r => { if (r.ok) { tell("The page has been read."); return load(!busy()); } }).catch(() => {}));
 }
 // Don't redraw underneath someone who is typing, reading a transcript or listening.
 const busy = () => playing || panel.querySelector("details[open]") || panel.contains(document.activeElement) && document.activeElement !== panel;
 
 onRoom(enter);
 document.getElementById("ready").onclick = () => { open = ""; enter("phone"); };
+document.getElementById("seeday").onclick = () => { open = ""; enter("day"); };
+document.getElementById("quick").onsubmit = async event => {
+  event.preventDefault();
+  const form = event.target, body = new FormData(form), add = form.querySelector(".go");
+  body.append("at", new Date().toLocaleTimeString("en-IN", { hour:"numeric", minute:"2-digit" }));
+  add.disabled = true;
+  try { await call("/moment", body); form.reset(); await load(open === "day"); } catch (error) { tell(error.message, true); }
+  add.disabled = false;
+};
+speakInto(document.getElementById("moment"));
+{
+  const fresh = document.getElementById("newlink");
+  fresh.onclick = async () => {
+    if (!fresh.dataset.sure) { fresh.dataset.sure = "1"; fresh.textContent = `The old link will stop working for ${elder}. Make a new one?`; return; }
+    try { link = (await call("/new-link", new FormData())).link; drawHouse(); tell(`Done. Send ${elder} the new link.`); }
+    catch (error) { tell(error.message, true); }
+    delete fresh.dataset.sure; fresh.textContent = "Make a new link";
+  };
+}
+saveHouses([{ key, name:elder }, ...myHouses().filter(h => h.key !== key)]);
 document.getElementById("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(link); tell("Link copied."); }
   catch { tell(link); }

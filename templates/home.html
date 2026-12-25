@@ -7,7 +7,7 @@
     <h1 lang="hi">घर की बात</h1>
     <div>
       <p>Your grandparents' house is full of stories. Most calls end before you hear one.</p>
-      <p>Ghar Ki Baat asks for the stories in their language, brings them to you in yours, and gives you something to call home about.</p>
+      <p>Ghar Ki Baat asks for the stories in their language, brings them to you in yours, and gives you something to call home about. It works for parents, cousins and old friends too.</p>
       <a class="go" href="#start">Open the house</a>
     </div>
   </div>
@@ -16,6 +16,7 @@
 </header>
 <main>
   <p class="guide" id="guide" aria-live="polite">Tap a room to turn its light on.</p>
+  <nav class="mine" id="mine" aria-label="Your houses" hidden><h2>Your houses</h2><ul id="houses"></ul></nav>
 
   <section class="page two">
     <div>
@@ -49,6 +50,20 @@
     </article>
   </section>
 
+  <section class="page two flip">
+    <div class="diary" aria-hidden="true">
+      <p><b>8:40 am</b> Missed the bus, ran in the rain</p>
+      <p><b>1:15 pm</b> Rajma chawal in the canteen</p>
+      <p><b>6:30 pm</b> Our team won the match</p>
+      <p class="quote" lang="hi">दादी, आज सुबह बस छूट गई और मैं बारिश में भागा…</p>
+    </div>
+    <div>
+      <h2>Send your whole day in one go</h2>
+      <p>Note small things as they happen, by typing or speaking. When you're ready, they become one short story of your day, spoken to them in their language.</p>
+      <p>They can do the same. Their day reaches you in yours.</p>
+    </div>
+  </section>
+
   <section class="red-band">
     <div class="page">
       <h2>Then you pick up the phone</h2>
@@ -62,11 +77,17 @@
       <div class="flap"><h2>Whose house shall we open?</h2></div>
       <div class="sheet address">
         <div class="pair">
-          <div class="line"><label for="elder">To</label><input id="elder" name="elder" maxlength="40" required autocomplete="off" placeholder="Dadi, Nana, Ajji"></div>
+          <div class="line"><label for="elder">To</label><input id="elder" name="elder" maxlength="40" required autocomplete="off" placeholder="Dadi, Papa, Riya"></div>
+          <div class="line"><label for="relation">Your</label><select id="relation" name="relation">{% for id, r in relations.items() %}<option value="{{ id }}">{{ r[0] }}</option>{% endfor %}</select></div>
           <div class="line"><label for="elder_lang">Speaks</label><select id="elder_lang" name="elder_lang">{{ choices("hi-IN") }}</select></div>
+          <div class="line"><label for="elder_gender">Voice</label><select id="elder_gender" name="elder_gender"><option value="Female">A woman's</option><option value="Male">A man's</option></select></div>
+        </div>
+        <div class="pair own">
           <div class="line"><label for="asker">From</label><input id="asker" name="asker" maxlength="40" required autocomplete="given-name" placeholder="Your name"></div>
+          <div class="line"><label for="asker_gender">Voice</label><select id="asker_gender" name="asker_gender" required><option value="" disabled selected>Choose yours</option><option value="Female">A woman's</option><option value="Male">A man's</option></select></div>
           <div class="line"><label for="asker_lang">Reads</label><select id="asker_lang" name="asker_lang">{{ choices("en-IN") }}</select></div>
         </div>
+        <p>The voices are used when the app reads one person's words aloud to the other.</p>
         <button class="go">Open the house</button>
       </div>
     </form>
@@ -77,11 +98,22 @@
 const about = {
   kitchen:"Kitchen. When a dish gets explained, it becomes a recipe card with the measures as they were said.",
   wall:"Family wall. Everyone mentioned in a story gets a frame here, and you say who they are.",
-  cupboard:"Cupboard. Send an old photo and ask who is in it and what happened that day.",
+  cupboard:"Cupboard. Old photos to ask about, and old letters the app can read for you.",
   courtyard:"Courtyard. Childhood, school, games and festivals live here.",
   phone:"Phone. What to ask on your next call, and a line to say in their language.",
   door:"Front door. Leaving home, first jobs and long journeys.",
 };
+{
+  const list = document.getElementById("houses");
+  myHouses().forEach(({ key, name }) => {
+    const item = document.createElement("li"), link = document.createElement("a"), forget = document.createElement("button");
+    link.className = "go"; link.href = `/book/${encodeURIComponent(key)}`; link.textContent = `${name}'s house`;
+    forget.className = "plain"; forget.type = "button"; forget.textContent = "Take off this device";
+    forget.onclick = () => { saveHouses(myHouses().filter(h => h.key !== key)); item.remove(); };
+    item.append(link, forget); list.append(item);
+  });
+  document.getElementById("mine").hidden = !list.children.length;
+}
 onRoom(id => { document.querySelector(`.room.${id}`).classList.toggle("lit"); document.getElementById("guide").textContent = about[id]; });
 </script>
 {% endblock %}

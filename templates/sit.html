@@ -2,7 +2,7 @@
 {% block title %}घर की बात{% endblock %}
 {% block color %}#a5161f{% endblock %}
 {% block body %}
-<main class="callscreen" id="phone" lang="{{ family.elder_lang }}" data-state="start" data-key="{{ request.view_args.key }}">
+<main class="callscreen" id="phone" lang="{{ family.elder_lang }}" data-state="start" data-key="{{ request.view_args.key }}" data-unsent="{{ unsent }}">
   <div class="asking"><img id="photo" alt="" hidden><p class="asked" id="asked" aria-live="polite">{{ family.asker }}</p></div>
   <div class="dial">
     <svg viewBox="0 0 400 400" aria-hidden="true">
@@ -14,6 +14,8 @@
   <div class="keys">
     <button id="again" type="button" hidden>{{ words.again }}</button>
     <button id="finish" type="button" hidden>{{ words.finish }}</button>
+    <button id="myday" type="button">{{ words.my_day }}</button>
+    <button id="more" type="button" hidden>{{ words.more }}</button>
   </div>
 </main>
 <script>const WORDS = {{ words | tojson }};</script>
