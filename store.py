@@ -1,6 +1,7 @@
 """Storage. Uses Postgres when DATABASE_URL is set, otherwise a local SQLite file."""
 import json
 import os
+import re
 import secrets
 import sqlite3
 import time
@@ -75,6 +76,10 @@ class Database:
 
 def address(value):
     """DATABASE_URL may be the whole address, or only the password if PGHOST, PGUSER and PGDATABASE are set."""
+    # Neon's copy button can wrap the address, as in: psql 'postgresql://...'
+    wrapped = re.search(r"postgres(?:ql)?://[^\s'\"]+", value)
+    if wrapped:
+        value = wrapped[0]
     if "@" in value and "://" not in value:
         value = f"postgresql://{value}"
     if value.startswith(("postgresql://", "postgres://")):

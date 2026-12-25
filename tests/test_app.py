@@ -325,3 +325,10 @@ def test_there_is_a_film_even_without_the_director(monkeypatch):
     monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: "Caption")
     scenes = film.direct(FAMILY, [{"heard": "एक पेड़ था। सावित्री चढ़ी।"}])
     assert len(scenes) == 1 and scenes[0]["caption"] == "Caption" and scenes[0]["end"] == 1
+
+
+@pytest.mark.parametrize("pasted", ["postgresql://u:p@h/d?sslmode=require", "psql 'postgresql://u:p@h/d?sslmode=require'",
+                                    "DATABASE_URL='postgresql://u:p@h/d?sslmode=require'"])
+def test_database_address_is_found_in_whatever_was_pasted(pasted):
+    import store
+    assert store.address(pasted) == {"conninfo": "postgresql://u:p@h/d?sslmode=require"}
