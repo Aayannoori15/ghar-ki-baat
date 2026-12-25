@@ -15,7 +15,7 @@ from sarvamai.core.api_error import ApiError
 import film
 import sarvam
 from content import (CALL_STARTERS, DAY_SAVED, DAY_SENT, GREETING, INVITE, LANGUAGES, NAMES, PHOTO_QUESTION,
-                     RELATIONS, ROOM_OF, ROOM_QUESTIONS, ROOMS, THANKS, WORDS, questions_in_turn)
+                     RECIPE_ASK, RECIPE_CHOICE, RECIPE_QUESTION, RELATIONS, ROOM_OF, ROOM_QUESTIONS, ROOMS, THANKS, THINGS, WORDS, questions_in_turn)
 from store import create_tables, database, read_letter
 
 sarvam.load_env()
@@ -24,6 +24,7 @@ app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 create_tables()
 
 ANSWERS_PER_STORY = 3
+ANSWERS_PER_RECIPE = 5  # amounts, order and heat take a few more questions
 CLIPS_PER_ANSWER = 5
 FAMILY_LIMIT = int(os.environ.get("FAMILY_DAILY_LIMIT", 80))
 # The always-on front pages (see build_site.py). Without it, this app serves everything itself.
@@ -108,7 +109,14 @@ def awake():
 def home():
     if FRONTEND:
         return redirect(FRONTEND + "/")
-    return render_template("home.html", languages=LANGUAGES, relations=RELATIONS, names=NAMES)
+    return render_template("home.html", names=NAMES)
+
+
+@app.get("/start/")
+def start():
+    if FRONTEND:
+        return redirect(FRONTEND + "/start/")
+    return render_template("start.html", languages=LANGUAGES, relations=RELATIONS, things=THINGS)
 
 
 @app.post("/families")
@@ -116,7 +124,7 @@ def start_family():
     form = request.form
     asker, elder = clean(form.get("asker"), 40), clean(form.get("elder"), 40)
     if not asker or not elder or form.get("asker_lang") not in LANGUAGES or form.get("elder_lang") not in LANGUAGES:
-        return redirect(url_for("home"))
+        return redirect(url_for("start"))
     relation = form.get("relation") if form.get("relation") in RELATIONS else "grandparent"
     genders = {side: form.get(side) if form.get(side) in sarvam.VOICES else "Female"
                for side in ("asker_gender", "elder_gender")}
@@ -146,7 +154,7 @@ def group_of(family):
 @app.get("/book/<key>")
 def book(key):
     family = find_family(key, "book")
-    return render_template("book.html", family=family, name=NAMES[family["elder_lang"]], rooms=ROOMS,
+    return render_template("book.html", family=family, name=NAMES[family["elder_lang"]], rooms=ROOMS, things=THINGS,
                            questions=ROOM_QUESTIONS[group_of(family)],
                            invite=family["invite"] or INVITE.format(**family),
                            photo_question=PHOTO_QUESTION, call_starters=CALL_STARTERS,
@@ -256,9 +264,10 @@ def answer(key):
     if noticed["tender"]:
         with database() as db:
             db.set_story(story["id"], tender=1)
-    if len(turns) < ANSWERS_PER_STORY and not noticed["stop"]:
+    recipe = story["kind"] == "recipe"
+    if len(turns) < (ANSWERS_PER_RECIPE if recipe else ANSWERS_PER_STORY) and not noticed["stop"]:
         try:
-            question = sarvam.follow_up(family, turns, earlier, people, noticed["tender"])
+            question = sarvam.follow_up(family, turns, earlier, people, noticed["tender"], recipe)
             reply = say(family, question, question=question, story=story["id"], done=False)
             with database() as db:
                 db.set_story(story["id"], ask_now=question)
@@ -347,11 +356,18 @@ def write(family, story_id):
                          "(status='told' OR (status='writing' AND changed<?))",
                          now, story_id, family["id"], now - 180).rowcount
         turns = db.all("SELECT * FROM turns WHERE story_id=? ORDER BY created", story_id) if claimed else []
+        asked = db.one("SELECT * FROM stories WHERE id=? AND family_id=?", story_id, family["id"])
+        everything = thread_turns(db, asked) if claimed and asked["kind"] == "recipe" else []
     if not claimed:
         return jsonify(ok=True)
     try:
         spend(family)
-        letter = sarvam.write_letter(family, turns)
+        with ThreadPoolExecutor(2) as pool:
+            # A dish explained over several visits becomes one recipe.
+            recipe = pool.submit(sarvam.frame_recipe, family, everything, asked["dish"]) if everything else None
+            letter = sarvam.write_letter(family, turns)
+            if recipe:
+                letter = {**letter, "recipe": recipe.result(), "room": "kitchen"}
     except BaseException:
         with database() as db:
             db.set_story(story_id, status="told")
@@ -403,7 +419,7 @@ def read_book(key):
     return jsonify(people=people, calls=calls, days=days, papers=papers, unplayed=unplayed,
                    moments=[{k: m[k] for k in ("id", "words", "at")} for m in moments
                             if m["side"] == "asker" and not m["day_id"]], stories=[{
-        "parent": s["parent_id"], "tender": bool(s["tender"]),
+        "parent": s["parent_id"], "kind": s["kind"], "dish": s["dish"], "tender": bool(s["tender"]),
         "id": s["id"], "question": s["question"], "status": s["status"], "created": s["created"],
         "letter": read_letter(s), "room": s["room"], "asked_on_call": bool(s["asked_on_call"]),
         "photo": url_for("book_photo", key=key, photo_id=s["photo_id"]) if s["photo_id"] else None,
@@ -440,12 +456,13 @@ def sit_photo(key, photo_id):
     return send_photo(find_family(key, "sit"), photo_id)
 
 
-def add_question(family, question, language, room=None, image=None, photo_id=None, parent_id=None, ask_now=None):
+def add_question(family, question, language, room=None, image=None, photo_id=None, parent_id=None, ask_now=None,
+                 kind=None, dish=None):
     ask_now = ask_now or sarvam.phrase_question(family, question, language)
     with database() as db:
         photo_id = db.add("photos", family_id=family["id"], image=image)["id"] if image else photo_id
         return db.add("stories", family_id=family["id"], question=question, ask_now=ask_now, photo_id=photo_id,
-                      parent_id=parent_id, asked_on_call=0, tender=0,
+                      parent_id=parent_id, asked_on_call=0, tender=0, kind=kind, dish=dish,
                       room=ROOM_OF.get(question, room), status="waiting", created=time.time(), changed=time.time())
 
 
@@ -470,9 +487,11 @@ def ask_more(key, story_id):
             raise Problem("There is already a question waiting about this story.")
         earlier = thread_turns(db, story)
     spend(family)
-    ask_now = sarvam.follow_up(family, [], earlier)
+    recipe = story["kind"] == "recipe"
+    ask_now = sarvam.follow_up(family, [], earlier, (), False, recipe)
     question = sarvam.translate(ask_now, family["elder_lang"], family["asker_lang"])
-    add_question(family, question, None, story["room"], photo_id=story["photo_id"], parent_id=root, ask_now=ask_now)
+    add_question(family, question, None, story["room"], photo_id=story["photo_id"], parent_id=root, ask_now=ask_now,
+                 kind=story["kind"], dish=story["dish"])
     return jsonify(question=question)
 
 
@@ -677,6 +696,23 @@ def ask(key):
     spend(family)
     add_question(family, question, "en-IN" if ours else family["asker_lang"],
                  "cupboard" if image else room if room in ROOMS else None, image)
+    return jsonify(ok=True)
+
+
+@app.post("/api/book/<key>/recipe")
+def ask_recipe(key):
+    """Ask them to explain a dish, or to choose the one they are known for."""
+    family = find_family(key, "book")
+    dish = clean(request.form.get("dish"), 80).rstrip("?.!")
+    dish = dish[:1].upper() + dish[1:]
+    question = RECIPE_QUESTION.format(dish=dish) if dish else RECIPE_CHOICE
+    with database() as db:
+        if db.one("SELECT id FROM stories WHERE family_id=? AND question=? AND status IN ('waiting','talking')",
+                  family["id"], question):
+            raise Problem("You have already asked for this one.")
+    spend(family)
+    ask_now = sarvam.phrase_question(family, question + RECIPE_ASK, "en-IN")
+    add_question(family, question, None, "kitchen", ask_now=ask_now, kind="recipe", dish=dish or None)
     return jsonify(ok=True)
 
 

@@ -125,6 +125,18 @@ ROOM_QUESTIONS = {
         ],
     },
 }
+# What you can start from the list. (title, one line about it); {elder} becomes their name.
+THINGS = {
+    "story": ("Ask for a story", "They answer by talking. You get a letter and a film in their voice."),
+    "recipe": ("Ask for a recipe", "They explain a dish out loud. You get a proper recipe card."),
+    "photo": ("Ask about an old photo", "They see the photo and tell you who is in it."),
+    "letter": ("Read an old letter", "Photograph a handwritten page and read it in your language."),
+    "day": ("Send your day", "Your small moments become one story they can listen to."),
+    "phone": ("Get ready to call", "A line to say in their language, and things to ask."),
+}
+RECIPE_QUESTION = "How do you make {dish}?"
+RECIPE_CHOICE = "Which dish does everyone ask you to make, and how do you make it?"
+RECIPE_ASK = " Please explain it from the very beginning: what goes in, how much, and what you do first."
 PHOTO_QUESTION = "Who is in this photo, and what happened that day?"
 ROOM_OF = {question: room for group in ROOM_QUESTIONS.values() for room, questions in group.items()
            for question in questions}

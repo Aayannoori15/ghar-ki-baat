@@ -1,4 +1,4 @@
-// The front door. Links look like /open/#sit/<key>/<language> or /open/#book/<key>, so the key never leaves the browser.
+// The front door. Links look like /open/#sit/<key>/<language> or /open/#book/<key>/<what to do>, so the key never leaves the browser.
 const [side, key, language] = location.hash.slice(1).split("/");
 const asked = document.getElementById("asked"), dial = document.getElementById("main"), phone = document.getElementById("phone"), ring = document.getElementById("ring");
 const [wait, retry] = WAITING[language] || WAITING["en-IN"];
@@ -15,7 +15,7 @@ async function enter() {
   const began = Date.now(), count = setInterval(() => [...ring.children].forEach((hole, i) => hole.classList.toggle("full", Date.now() - began > (i + 1) * 6000)), 500);
   const ready = await awake();
   clearInterval(count);
-  if (ready) return location.replace(`${BACKEND}/${side}/${encodeURIComponent(key)}`);
+  if (ready) return location.replace(`${BACKEND}/${side}/${encodeURIComponent(key)}${side === "book" && /^[a-z]+$/.test(language) ? "#" + language : ""}`);
   phone.dataset.state = "start"; dial.disabled = false; dial.textContent = retry;
 }
 if (language in WAITING) phone.lang = language;

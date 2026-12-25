@@ -1,41 +1,32 @@
 {% extends "base.html" %}
 {% import "_house.html" as home %}
+{% import "_things.html" as things_to_do %}
 {% block title %}{{ family.elder }}'s house{% endblock %}
 {% block body %}
 <header class="sky" id="sky">
-  <div class="nameplate"><a href="/" lang="{{ family.elder_lang }}">{{ name }}</a><h1>{{ family.elder }}'s house</h1><p id="lights"></p><button class="plain" id="tour" type="button">Show me around</button></div>
+  <div class="nameplate"><a href="/" lang="{{ family.elder_lang }}">{{ name }}</a><h1>{{ family.elder }}'s house</h1><button class="plain" id="home" type="button" hidden>Back to the house</button><p id="lights"></p><button class="plain" id="tour" type="button">Show me around</button></div>
   {{ home.house() }}
   <div class="ground"></div>
 </header>
 <main id="book" data-key="{{ request.view_args.key }}" data-elder="{{ family.elder }}" data-link="{{ sit_link }}" data-language="{{ language }}" data-invite="{{ invite }}" data-mine="{{ family.asker_lang }}">
-  <section class="strip">
-    <div id="today">
-      <h2>Your day</h2>
-      <p class="next" id="daycount">Loading…</p>
-      <form class="quick" id="quick">
-        <label for="moment">What just happened?</label>
-        <div class="speakable"><input class="field" id="moment" name="words" maxlength="500" required autocomplete="off" placeholder="Missed the bus, ran in the rain"></div>
-        <div class="row"><button class="go">Add</button><button class="plain" id="seeday" type="button">See my day</button></div>
-      </form>
-    </div>
-    <div id="asking">
-      <h2>Next question for {{ family.elder }}</h2>
-      <p class="next" id="next">Loading…</p>
-      <div class="row">
-        <a class="go" id="send" target="_blank" rel="noopener" href="#">Send {{ family.elder }} the link</a>
-        <button class="plain" id="copy" type="button">Copy the link</button>
-        <button class="plain" id="newlink" type="button">Make a new link</button>
-      </div>
-    </div>
-    <div id="calling">
-      <h2>Your next call</h2>
-      <p class="next" id="lastcall">Loading…</p>
-      <div class="row"><button class="go" id="ready" type="button">Get ready to call</button></div>
-    </div>
+  <section class="page menu" id="menu">
+    <h2>What would you like to do?</h2>
+    {{ things_to_do.list(things) }}
   </section>
   <p class="notice" id="notice" role="status" hidden></p>
+  <section class="asking" id="asking">
+    <div>
+      <h2>Next for {{ family.elder }}</h2>
+      <p class="next" id="next"></p>
+    </div>
+    <div class="row">
+      <a class="go" id="send" target="_blank" rel="noopener" href="#">Send {{ family.elder }} the link</a>
+      <button class="plain" id="copy" type="button">Copy the link</button>
+      <button class="plain" id="newlink" type="button">Make a new link</button>
+    </div>
+  </section>
   <section class="page panel" id="panel" tabindex="-1" aria-live="off"></section>
-  <p class="keep">Save this page. It's private, and it's the only way back into the house from another device.</p>
+  <p class="keep">Save this page. It's private, and it's the only way back into the house from another device. <a href="/start/">Do something with someone else</a></p>
 </main>
 <dialog class="offer" id="offer" aria-labelledby="offer-title">
   <h2 id="offer-title">Welcome to {{ family.elder }}'s house</h2>

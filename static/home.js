@@ -81,8 +81,11 @@ function zoom() {
   welcome.style.opacity = words; welcome.style.visibility = words ? "visible" : "hidden";
   wall.style.setProperty("--shown", `${Math.round(Math.min(1, Math.max(glow, (p - .15) / .5)) * 100)}%`);
 }
-document.fonts.load("200px 'Rozha One'", "घ").then(() => Promise.all(names.map(n => document.fonts.load("200px Names", n.text)))).then(() => document.fonts.load("200px 'Rozha One'", "G")).finally(() => {
-  measure(); layout(); opening.classList.add("set");
+const painted = document.fonts.load("200px 'Rozha One'", "घ").then(() => Promise.all(names.map(n => document.fonts.load("200px Names", n.text)))).then(() => document.fonts.load("200px 'Rozha One'", "G")).finally(() => { measure(); layout(); });
+waitFor(painted);
+waitFor(new Promise(done => setTimeout(done, 900)));   // long enough to see the lights come on
+Promise.all([painted, shown]).then(() => {
+  layout(); opening.classList.add("set");
   const began = performance.now(), settle = now => { glow = still.matches ? 0 : 1 - Math.min(1, Math.max(0, (now - began - 700) / 900)); zoom(); if (glow) requestAnimationFrame(settle); };
   requestAnimationFrame(settle);
   addEventListener("scroll", () => requestAnimationFrame(zoom), { passive:true });
@@ -113,27 +116,7 @@ document.fonts.load("200px 'Rozha One'", "घ").then(() => Promise.all(names.map
   label(); document.fonts.load("700 28px Mukta").finally(draw);
 }
 
-// ---- Rooms, houses on this device, and the form ----
-const houseAddress = key => BACKEND ? `/open/#book/${encodeURIComponent(key)}` : `/book/${encodeURIComponent(key)}`;
-if (BACKEND) {
-  awake();   // so the app is up by the time the form is filled in
-  const form = document.getElementById("open-form"), button = form.querySelector("button"), label = button.textContent;
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    button.disabled = true; button.textContent = "Opening the house…";
-    try {
-      if (!await awake()) throw new Error("asleep");
-      const reply = await fetch(`${BACKEND}/families`, { method:"POST", body:new FormData(form), headers:{ Accept:"application/json" } });
-      if (!reply.ok) throw new Error(reply.status);
-      const { key, name } = await reply.json();
-      saveHouses([{ key, name }, ...myHouses()]);
-      location.href = `${BACKEND}/book/${encodeURIComponent(key)}`;
-    } catch {
-      document.getElementById("summary").textContent = "The house didn't open. Check your internet and press the button again.";
-    }
-    button.disabled = false; button.textContent = label;
-  });
-}
+// ---- Rooms, and the way back in ----
 const about = {
   kitchen:"Kitchen. When a dish gets explained, it becomes a recipe card with the measures as they were said.",
   wall:"Family wall. Everyone mentioned in a story gets a frame here, and you say who they are.",
@@ -142,27 +125,9 @@ const about = {
   phone:"Phone. What to ask on your next call, and a line to say in their language.",
   door:"Front door. Leaving home, first jobs and long journeys.",
 };
-{
-  const list = document.getElementById("houses");
-  myHouses().forEach(({ key, name }) => {
-    const item = document.createElement("li"), link = document.createElement("a"), forget = document.createElement("button");
-    link.className = "go"; link.href = houseAddress(key); link.textContent = `${name}'s house`;
-    forget.className = "plain"; forget.type = "button"; forget.textContent = "Take off this device";
-    forget.onclick = () => { saveHouses(myHouses().filter(h => h.key !== key)); item.remove(); };
-    item.append(link, forget); list.append(item);
-  });
-  document.getElementById("mine").hidden = !list.children.length;
-  // Someone who has been here before mostly wants to go back in.
-  const [latest] = myHouses(), [open, more] = document.querySelectorAll("#ways a");
-  if (latest) { open.textContent = `Go to ${latest.name}'s house`; open.href = houseAddress(latest.key); more.textContent = "Open another house"; more.href = "#start"; }
-}
-{
-  // Say back, in one sentence, what the choices mean.
-  const form = document.getElementById("open-form"), chosen = name => form.elements[name].selectedOptions[0].text.replace(/^.*\((.*)\)$/, "$1");
-  const say = () => {
-    const them = form.elements.elder.value.trim() || "They", you = form.elements.asker.value.trim();
-    document.getElementById("summary").textContent = `${them} will hear questions in ${chosen("elder_lang")} and answer by talking. ${you ? `${you}, you` : "You"} will read the stories in ${chosen("asker_lang")}.`;
-  };
-  form.addEventListener("input", say); say();
-}
 onRoom(id => { document.querySelector(`.room.${id}`).classList.toggle("lit"); document.getElementById("guide").textContent = about[id]; });
+if (BACKEND) awake();   // so the app is up by the time someone has read this page
+{
+  const [latest] = myHouses(), second = document.querySelectorAll("#ways a")[1];
+  if (latest) { second.textContent = `Go to ${latest.name}'s house`; second.href = houseAddress(latest.key); }
+}

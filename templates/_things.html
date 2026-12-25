@@ -1,0 +1,17 @@
+{# Everything you can start, as one list. Each row is a button; pictures are drawn in the same flat style as the house. #}
+{% macro picture(id) %}
+<svg class="pic pic-{{ id }}" viewBox="0 0 160 120" aria-hidden="true">
+{% if id == "story" %}<path fill="#2f7d55" d="M0 88h160v32H0z"/><path fill="#7a4a28" d="M94 60h12v40H94z"/><circle fill="#3f9466" cx="100" cy="42" r="32"/><circle fill="#ffb03a" cx="86" cy="40" r="5"/><circle fill="#ffb03a" cx="112" cy="50" r="5"/><circle fill="#ffb03a" cx="104" cy="24" r="5"/><path fill="#a5161f" d="M36 66h16l8 30H28z"/><circle fill="#8a5a3a" cx="44" cy="56" r="10"/><path fill="#1f1512" d="M34 56a10 10 0 0 1 20 0q-10-6-20 0z"/>
+{% elif id == "recipe" %}<path fill="#1b2a72" d="M0 92h160v28H0z"/><path fill="#fff" d="M46 52h68v36a8 8 0 0 1-8 8H54a8 8 0 0 1-8-8z"/><path fill="#a5161f" d="M40 44h80v10H40zM74 34h12v10H74zM114 62h22v8h-22z"/><path fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" d="M64 26q-7-6 0-13M96 26q-7-6 0-13"/>
+{% elif id == "photo" %}<path fill="#fff" d="M34 12l94 8-8 92-94-8z"/><path fill="#d9a066" d="M42 21l78 7-5 62-78-7z"/><circle fill="#6b3b22" cx="66" cy="48" r="10"/><circle fill="#6b3b22" cx="92" cy="51" r="10"/><path fill="#6b3b22" d="M48 84q4-24 17-24t16 27zM76 86q3-24 16-23t17 26z"/>
+{% elif id == "letter" %}<path fill="#e3f0f6" d="M30 10h84v96H30z"/><path fill="none" stroke="#1b2a72" stroke-width="4" stroke-linecap="round" d="M42 28h50M42 42h60M42 56h44M42 70h56"/><circle fill="#ffd23f" cx="104" cy="74" r="22"/><circle fill="#e3f0f6" cx="104" cy="74" r="15"/><path stroke="#a5161f" stroke-width="9" stroke-linecap="round" d="M121 91l16 16"/>
+{% elif id == "day" %}<path fill="#ffd23f" d="M46 74a34 34 0 0 1 68 0z"/><path stroke="#ffd23f" stroke-width="6" stroke-linecap="round" d="M80 26V14M46 40l-9-9M114 40l9-9M32 72H20M128 72h12"/><path fill="#fffdf4" d="M0 74h160v46H0z"/><path fill="none" stroke="#1b2a72" stroke-width="4" stroke-linecap="round" d="M24 88h76M24 102h52"/>
+{% elif id == "phone" %}<path fill="#a5161f" d="M40 58h80l14 46H26z"/><path fill="#a5161f" d="M20 34q60-26 120 0v18h-28V42H48v10H20z"/><circle fill="#fff" cx="80" cy="78" r="19"/><circle fill="#1b2a72" cx="80" cy="78" r="8"/>
+{% endif %}</svg>
+{% endmacro %}
+
+{% macro list(things) %}
+<ul class="things">{% for id, (title, about) in things.items() %}
+  <li><button type="button" data-thing="{{ id }}">{{ picture(id) }}<span><b>{{ title }}</b><span class="about">{{ about }}</span><span class="note" id="note-{{ id }}"></span></span></button></li>{% endfor %}
+</ul>
+{% endmacro %}

@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% import "_house.html" as home %}
-{% macro choices(chosen) %}{% for code, names in languages.items() %}<option value="{{ code }}"{% if code == chosen %} selected{% endif %}>{{ names[0] }}{% if names[0] != names[1] %} ({{ names[1] }}){% endif %}</option>{% endfor %}{% endmacro %}
 {% block body %}
 <header class="opening" id="opening">
   <div class="stage sky" id="sky">
@@ -11,14 +10,13 @@
     </div>
     <div class="welcome" id="welcome">
       <p class="headline">Call home with something to talk about.</p>
-      <p>Dadi tells a story in her own language, just by talking. You get it in yours, as a letter and an animated film in her voice.</p>
-      <div class="row" id="ways"><a class="go" href="#start">Open a house for someone you love</a><a class="plain" href="#films">See how it works</a></div>
+      <p>Dadi tells a story or a recipe in her own language, just by talking. You get it in yours.</p>
+      <div class="row" id="ways"><a class="go" href="/start/">Get started</a><a class="plain" href="#films">See what it does</a></div>
     </div>
   </div>
 </header>
 <main>
   <p class="guide" id="guide" aria-live="polite">Every room holds a part of their life. Tap one to turn its light on.</p>
-  <nav class="mine" id="mine" aria-label="Your houses" hidden><h2>Your houses</h2><ul id="houses"></ul></nav>
 
   <section class="cinema" id="films">
     <div class="wide">
@@ -26,6 +24,16 @@
       <p>They talk. The app draws what they describe, scene by scene, and writes it out in your language. Save it and send it to the whole family.</p>
       <canvas id="sample" width="1280" height="720" role="img" aria-label="A sample animated film: Savitri climbs a mango tree behind the school, stays there until evening, is brought home in the rain, and eats kheer in the kitchen."></canvas>
       <div class="row"><button class="plain" id="sample-pause" type="button">Pause</button><span>An example story we made up. In yours, you'll hear the real person.</span></div>
+    </div>
+  </section>
+
+  <section class="kitchen-band">
+    <div class="wide ready">
+      <div>
+        <h2>Their cooking becomes a recipe you can follow</h2>
+        <p>Ask for a dish. They explain it their own way, back and forth, and the app asks about the amounts they skipped. You get clear steps, with their measures kept as they said them.</p>
+      </div>
+      <article class="recipe" aria-label="An example recipe card"><h3>Dadi's kheer</h3><div><ul><li>1 litre milk</li><li>One fist of rice</li><li>Sugar, until it tastes right</li></ul><ol><li>Boil the milk slowly.</li><li>Add the rice and keep stirring.</li><li>Put the sugar in last.</li></ol></div><p class="tip-line"><b>Dadi's tip:</b> never leave the pot alone.</p></article>
     </div>
   </section>
 
@@ -42,80 +50,17 @@
       </li>
       <li>
         <svg viewBox="34 0 240 150" aria-hidden="true"><path fill="#fff" d="M34 40h120v88H34z"/><path fill="#97bfd2" d="M34 40h120l-60 46z"/><path fill="none" stroke="#1b2a72" stroke-width="5" stroke-linecap="round" d="M52 104h84M52 116h52"/><rect x="128" y="18" width="92" height="62" rx="6" fill="#1b2a72"/><path fill="#ffd23f" d="M164 34l24 15-24 15z"/></svg>
-        <h3>You get their story, and a reason to call</h3><p>A letter and a film in your language, with one thing to ask next time.</p>
+        <h3>You get their story, and a reason to call</h3><p>A letter, a film or a recipe in your language, with one thing to ask next time.</p>
       </li>
     </ol>
   </section>
 
   <section class="red-band">
-    <div class="wide ready">
-      <div>
-        <h2>Never wonder what to say again</h2>
-        <p>Before you call, you get things to ask and one line to say in their language, with audio so you can practise. The phone room's light goes out if a week passes without a call.</p>
-      </div>
-      <div class="example-line"><p class="quote" lang="hi">दादी, सावित्री की कहानी सुनकर बहुत हँसी आई!</p><p>Dadi, Saavitri ki kahaani sunkar bahut hansi aayi!</p><p>Dadi, Savitri's story really made me laugh!</p></div>
+    <div class="wide last">
+      <h2>Who will you call this week?</h2>
+      <a class="go" href="/start/">Get started</a>
+      <p>Free, with no sign-up. It works for parents, cousins and old friends too.</p>
     </div>
-  </section>
-
-  <section class="wide two flip">
-    <div class="diary" aria-hidden="true">
-      <p><b>8:40 am</b> Missed the bus, ran in the rain</p>
-      <p><b>1:15 pm</b> Rajma chawal in the canteen</p>
-      <p><b>6:30 pm</b> Our team won the match</p>
-      <p class="quote" lang="hi">दादी, आज सुबह बस छूट गई और मैं बारिश में भागा…</p>
-    </div>
-    <div>
-      <h2>Tell them about your whole day in one go</h2>
-      <p>Note small things as they happen, by typing or speaking. One tap turns them into a short story, spoken to them in their language. They can send you their day too.</p>
-    </div>
-  </section>
-
-  <section class="page" id="start">
-    <form class="letter" id="open-form" action="/families" method="post">
-      <div class="flap"><h2>Open a house for someone you love</h2><p>Takes a minute. No sign-up.</p></div>
-      <fieldset class="sheet">
-        <legend>1. About them</legend>
-        <div class="ask">
-          <label for="elder">What do you call them?</label>
-          <input class="field" id="elder" name="elder" maxlength="40" required autocomplete="off" placeholder="Dadi" aria-describedby="elder-hint">
-          <p id="elder-hint">For example Dadi, Nana, Papa or Riya. The house gets this name.</p>
-        </div>
-        <div class="ask">
-          <label for="relation">Who are they to you?</label>
-          <select class="field" id="relation" name="relation" aria-describedby="relation-hint">{% for id, r in relations.items() %}<option value="{{ id }}">{{ r[0] }}</option>{% endfor %}</select>
-          <p id="relation-hint">So the questions suit them.</p>
-        </div>
-        <div class="ask">
-          <label for="elder_lang">Which language do they speak best?</label>
-          <select class="field" id="elder_lang" name="elder_lang" aria-describedby="elder-lang-hint">{{ choices("hi-IN") }}</select>
-          <p id="elder-lang-hint">They will hear and answer everything in this language.</p>
-        </div>
-        <div class="ask">
-          <label for="elder_gender">Which voice suits them?</label>
-          <select class="field" id="elder_gender" name="elder_gender" required aria-describedby="elder-voice-hint"><option value="" disabled selected>Choose one</option><option value="Female">A woman's voice</option><option value="Male">A man's voice</option></select>
-          <p id="elder-voice-hint">Used when the app reads their day aloud to you.</p>
-        </div>
-      </fieldset>
-      <fieldset class="sheet">
-        <legend>2. About you</legend>
-        <div class="ask">
-          <label for="asker">What is your first name?</label>
-          <input class="field" id="asker" name="asker" maxlength="40" required autocomplete="given-name" aria-describedby="asker-hint">
-          <p id="asker-hint">So they know who is asking.</p>
-        </div>
-        <div class="ask">
-          <label for="asker_lang">Which language do you read best?</label>
-          <select class="field" id="asker_lang" name="asker_lang" aria-describedby="asker-lang-hint">{{ choices("en-IN") }}</select>
-          <p id="asker-lang-hint">Their stories will reach you in this language.</p>
-        </div>
-        <div class="ask">
-          <label for="asker_gender">Which voice suits you?</label>
-          <select class="field" id="asker_gender" name="asker_gender" required aria-describedby="asker-voice-hint"><option value="" disabled selected>Choose one</option><option value="Female">A woman's voice</option><option value="Male">A man's voice</option></select>
-          <p id="asker-voice-hint">Used when the app reads your messages aloud to them.</p>
-        </div>
-      </fieldset>
-      <div class="sheet"><p class="summary" id="summary" aria-live="polite"></p><button class="go">Open the house</button></div>
-    </form>
   </section>
 </main>
 <script src="{{ url_for('static', filename='awake.js') }}"></script>

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "_things.html" as things_to_do %}
+{% macro choices(chosen) %}{% for code, names in languages.items() %}<option value="{{ code }}"{% if code == chosen %} selected{% endif %}>{{ names[0] }}{% if names[0] != names[1] %} ({{ names[1] }}){% endif %}</option>{% endfor %}{% endmacro %}
+{% block title %}Get started - Ghar Ki Baat{% endblock %}
+{% block body %}
+<header class="top"><a href="/">Ghar Ki Baat</a></header>
+<main class="startpage">
+  <section id="choose">
+    <h1 tabindex="-1">What would you like to do?</h1>
+    <fieldset class="who" id="who" hidden><legend>With</legend></fieldset>
+    {{ things_to_do.list(things) }}
+  </section>
+  <section id="start" hidden>
+    <button class="plain" id="back" type="button">Choose something else</button>
+    <form class="letter" id="open-form" action="/families" method="post">
+      <div class="flap"><h1 id="chosen" tabindex="-1">First, who is this for?</h1><p>You only do this once for each person. No sign-up.</p></div>
+      <fieldset class="sheet">
+        <legend>1. About them</legend>
+        <div class="ask">
+          <label for="elder">What do you call them?</label>
+          <input class="field" id="elder" name="elder" maxlength="40" required autocomplete="off" placeholder="Dadi" aria-describedby="elder-hint">
+          <p id="elder-hint">For example Dadi, Nana, Papa or Riya. The house gets this name.</p>
+        </div>
+        <div class="ask">
+          <label for="relation">Who are they to you?</label>
+          <select class="field" id="relation" name="relation" aria-describedby="relation-hint">{% for id, r in relations.items() %}<option value="{{ id }}">{{ r[0] }}</option>{% endfor %}</select>
+          <p id="relation-hint">So the questions suit them.</p>
+        </div>
+        <div class="ask">
+          <label for="elder_lang">Which language do they speak best?</label>
+          <select class="field" id="elder_lang" name="elder_lang" aria-describedby="elder-lang-hint">{{ choices("hi-IN") }}</select>
+          <p id="elder-lang-hint">They will hear and answer everything in this language.</p>
+        </div>
+        <div class="ask">
+          <label for="elder_gender">Which voice suits them?</label>
+          <select class="field" id="elder_gender" name="elder_gender" required aria-describedby="elder-voice-hint"><option value="" disabled selected>Choose one</option><option value="Female">A woman's voice</option><option value="Male">A man's voice</option></select>
+          <p id="elder-voice-hint">Used when the app reads their day aloud to you.</p>
+        </div>
+      </fieldset>
+      <fieldset class="sheet">
+        <legend>2. About you</legend>
+        <div class="ask">
+          <label for="asker">What is your first name?</label>
+          <input class="field" id="asker" name="asker" maxlength="40" required autocomplete="given-name" aria-describedby="asker-hint">
+          <p id="asker-hint">So they know who is asking.</p>
+        </div>
+        <div class="ask">
+          <label for="asker_lang">Which language do you read best?</label>
+          <select class="field" id="asker_lang" name="asker_lang" aria-describedby="asker-lang-hint">{{ choices("en-IN") }}</select>
+          <p id="asker-lang-hint">Their stories will reach you in this language.</p>
+        </div>
+        <div class="ask">
+          <label for="asker_gender">Which voice suits you?</label>
+          <select class="field" id="asker_gender" name="asker_gender" required aria-describedby="asker-voice-hint"><option value="" disabled selected>Choose one</option><option value="Female">A woman's voice</option><option value="Male">A man's voice</option></select>
+          <p id="asker-voice-hint">Used when the app reads your messages aloud to them.</p>
+        </div>
+      </fieldset>
+      <div class="sheet"><p class="summary" id="summary" aria-live="polite"></p><button class="go">Continue</button></div>
+    </form>
+  </section>
+</main>
+<script src="{{ url_for('static', filename='awake.js') }}"></script>
+<script src="{{ url_for('static', filename='house.js') }}"></script>
+<script src="{{ url_for('static', filename='start.js') }}"></script>
+{% endblock %}

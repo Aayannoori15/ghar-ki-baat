@@ -26,6 +26,7 @@ def family(monkeypatch):
     monkeypatch.setattr(sarvam, "follow_up", lambda family, turns, *rest: f"follow up {len(turns)}?")
     monkeypatch.setattr(sarvam, "notice", lambda heard: {"tender": False, "stop": False})
     monkeypatch.setattr(sarvam, "write_letter", lambda family, turns: LETTER)
+    monkeypatch.setattr(sarvam, "frame_recipe", lambda family, turns, dish: {"dish": dish, "steps": [t["heard"] for t in turns]})
     monkeypatch.setattr(web, "TOTAL_LIMIT", 10**9)
     return start()
 
@@ -348,3 +349,49 @@ def test_front_pages_are_built_and_talk_to_the_app(family, monkeypatch, tmp_path
     page = browser.get(f"/book/{made.json['key']}")
     assert b"https://front.example/open/#sit/" in page.data and b"/hi-IN" in page.data
     assert "Access-Control-Allow-Origin" not in page.headers
+
+
+def test_recipe_is_asked_for_and_built_over_visits(family):
+    browser, book, sit = family
+    assert browser.post(f"/api/book/{book}/recipe", data={"dish": "Kheer?"}).json == {"ok": True}
+    assert browser.post(f"/api/book/{book}/recipe", data={"dish": "Kheer"}).status_code == 422
+    story = browser.post(f"/api/sit/{sit}/begin").json
+    assert story["question"].startswith("How do you make Kheer? Please explain")
+    for n in range(5):
+        done = answer(browser, sit, story["story"]).json["done"]
+        assert done == (n == 4)
+    browser.post(f"/api/sit/{sit}/letter/{story['story']}")
+    told = browser.get(f"/api/book/{book}").json["stories"][0]
+    assert told["kind"] == "recipe" and told["room"] == "kitchen" and len(told["letter"]["recipe"]["steps"]) == 5
+    browser.post(f"/api/book/{book}/more/{story['story']}")
+    again = browser.post(f"/api/sit/{sit}/begin").json["story"]
+    answer(browser, sit, again)
+    browser.post(f"/api/sit/{sit}/finish", data={"story": again})
+    browser.post(f"/api/sit/{sit}/letter/{again}")
+    told = browser.get(f"/api/book/{book}").json["stories"][0]
+    assert told["dish"] == "Kheer" and len(told["letter"]["recipe"]["steps"]) == 6
+
+
+FRAMED = """**DISH:** Kheer
+SERVES: none
+TIME: None.
+INGREDIENTS:
+- one fist of rice
+- milk
+STEPS:
+1. Boil the milk slowly.
+2. Add the rice.
+TIPS: none
+MISSING:
+- How much milk?"""
+
+
+def test_framed_recipe_is_read(monkeypatch):
+    recipe = sarvam._read_framed(FRAMED)
+    assert recipe == {"dish": "Kheer", "serves": "", "time": "", "ingredients": ["one fist of rice", "milk"],
+                      "steps": ["Boil the milk slowly.", "Add the rice."], "tips": [], "missing": ["How much milk?"]}
+    monkeypatch.setattr(sarvam, "ask_model", lambda *a, **k: "")
+    monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: f"[{text}]")
+    made = sarvam.frame_recipe({"elder": "Dadi", "elder_lang": "hi-IN", "asker_lang": "en-IN"},
+                               [{"question": "q", "heard": "दूध उबालो। चावल डालो।"}], "Kheer")
+    assert made["steps"] == ["[दूध उबालो।]", "[चावल डालो।]"] and made["dish"] == "Kheer"

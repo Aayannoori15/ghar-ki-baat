@@ -1,5 +1,5 @@
 // Shared by the home page and a family's house: the sky follows the clock, and rooms can be tapped.
-{
+if (document.getElementById("sky")) {
   const hour = new Date().getHours();
   document.getElementById("sky").dataset.time = hour < 6 || hour >= 19 ? "night" : hour >= 17 ? "evening" : "day";
 }
@@ -16,3 +16,6 @@ function myHouses() {
 function saveHouses(houses) {
   try { localStorage.setItem("houses", JSON.stringify(houses.slice(0, 20))); } catch {}
 }
+// Where a house is. Links from the always-on pages go through the door, which waits for the app to wake.
+const houseAddress = (key, thing = "") => typeof BACKEND === "string" && BACKEND
+  ? `/open/#book/${encodeURIComponent(key)}/${thing}` : `/book/${encodeURIComponent(key)}${thing && "#" + thing}`;

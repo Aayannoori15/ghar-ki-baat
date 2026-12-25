@@ -4,10 +4,9 @@
   const spot = document.getElementById("spot"), tip = document.getElementById("tip");
   const steps = [
     ["#house", "This is the house", `Every room starts dark. When ${elder} tells a story, the light comes on in the room it belongs to. Tap a room to see what's inside.`],
-    ["#asking", "Send the link once", `${elder} opens it, taps one big button and talks. The same link works for every question, photo and message after that.`],
-    ["#today", "Keep small things from your day", `Type or speak them as they happen. When you're ready, they become one story of your day, spoken to ${elder} in ${language}.`],
-    [".room.cupboard", "Bring out old things", `Send an old photo to ask about, or photograph an old letter and have it read to you.`],
-    [".room.phone", "Then call", `You'll get a line to say, things to ask and a weekly reminder. This light goes out if a week passes without a call.`],
+    ["#menu", "Start anything from here", `Ask for a story or a recipe, bring out an old photo or letter, or send your day. Each one opens on its own.`],
+    ["#asking", "Send the link", `${elder} opens it, taps one big button and talks. The same link works for everything you ask.`],
+    [".room.phone", "Then call", `You'll get a line to say and things to ask. This light goes out if a week passes without a call.`],
   ];
   let at = 0;
 
@@ -34,6 +33,7 @@
   }
   function start() {
     if (offer.open) offer.close();
+    enter("");
     guide.showModal();
     step(0);
     document.getElementById("tour-next").focus();
@@ -49,5 +49,6 @@
   addEventListener("scroll", place, { passive:true });
   let toured = true;
   try { toured = !!localStorage.getItem("toured"); } catch {}
-  if (!toured) offer.showModal();
+  // Someone who came to do one thing shouldn't be stopped at the door.
+  if (!toured && !open) shown.then(() => offer.showModal());
 }

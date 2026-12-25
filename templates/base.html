@@ -6,9 +6,10 @@
 <title>{% block title %}Ghar Ki Baat{% endblock %}</title>
 <meta name="theme-color" content="{% block color %}#b4d3e2{% endblock %}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23a5161f'/><circle cx='16' cy='16' r='11' fill='%23fff'/><circle cx='16' cy='16' r='5' fill='%23a5161f'/></svg>">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body{% if backend %} data-backend="{{ backend }}"{% endif %}>
+{% block loader %}{% include "_loader.html" %}{% endblock %}
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 {% block body %}{% endblock %}
 </body>
 </html>
