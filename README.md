@@ -2,7 +2,7 @@
 
 **Your grandparents' house is full of stories. Most calls end before you hear one. Ghar Ki Baat asks for the stories in their language, brings them to you in yours, and gives you something to call home about.**
 
-Live: https://ghar-ki-baat.onrender.com
+Live: https://gharkibaat.onrender.com
 Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
 ## How it works
@@ -77,7 +77,10 @@ Tests: `.venv/bin/pip install pytest`, then `SARVAM_API_KEY=test .venv/bin/pytho
 |---|---|---|
 | `SARVAM_API_KEY` | Yes | Your Sarvam key |
 | `DATABASE_URL` | Yes, when hosted | Postgres address, or only its password if `PGHOST`, `PGUSER` and `PGDATABASE` are set. Without it, letters go in a local file that many hosts erase on restart |
+| `FRONTEND_URL` | No | Address of the always-on front pages, below |
 | `FAMILY_DAILY_LIMIT`, `TOTAL_DAILY_LIMIT` | No | Paid actions per day (80 and 250) |
+
+The front page and the "door" that links go through can live on a free static site, which never sleeps. The door waits, in the grandparent's language, while the app wakes up. Build command: `pip install jinja2 && python build_site.py`, publish folder: `site`, and set `BACKEND_URL` to the app's address.
 
 ## Privacy
 
