@@ -5,6 +5,7 @@ import os
 import re
 import secrets
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
@@ -12,8 +13,8 @@ from flask import Flask, Response, abort, jsonify, redirect, render_template, re
 from sarvamai.core.api_error import ApiError
 
 import sarvam
-from content import (CALL_STARTERS, GREETING, LANGUAGES, PHOTO_QUESTION, QUESTIONS, ROOM_OF, ROOM_QUESTIONS, ROOMS,
-                     THANKS, WORDS)
+from content import (CALL_STARTERS, DAY_SAVED, DAY_SENT, GREETING, INVITE, LANGUAGES, PHOTO_QUESTION, RELATIONS,
+                     ROOM_OF, ROOM_QUESTIONS, ROOMS, THANKS, WORDS, questions_in_turn)
 from store import create_tables, database, read_letter
 
 sarvam.load_env()
@@ -23,7 +24,7 @@ create_tables()
 
 ANSWERS_PER_STORY = 3
 CLIPS_PER_ANSWER = 5
-FAMILY_LIMIT = int(os.environ.get("FAMILY_DAILY_LIMIT", 60))
+FAMILY_LIMIT = int(os.environ.get("FAMILY_DAILY_LIMIT", 80))
 TOTAL_LIMIT = int(os.environ.get("TOTAL_DAILY_LIMIT", 250))
 
 
@@ -95,7 +96,7 @@ def clean(value, limit):
 
 @app.get("/")
 def home():
-    return render_template("home.html", languages=LANGUAGES, rooms=ROOMS)
+    return render_template("home.html", languages=LANGUAGES, relations=RELATIONS)
 
 
 @app.post("/families")
@@ -104,26 +105,43 @@ def start_family():
     asker, elder = clean(form.get("asker"), 40), clean(form.get("elder"), 40)
     if not asker or not elder or form.get("asker_lang") not in LANGUAGES or form.get("elder_lang") not in LANGUAGES:
         return redirect(url_for("home"))
+    relation = form.get("relation") if form.get("relation") in RELATIONS else "grandparent"
+    genders = {side: form.get(side) if form.get(side) in sarvam.VOICES else "Female"
+               for side in ("asker_gender", "elder_gender")}
+    invite = INVITE.format(elder=elder, asker=asker)
+    try:
+        invite = sarvam.translate(invite, "en-IN", form["elder_lang"])
+    except (ApiError, httpx.HTTPError, KeyError) as error:
+        app.logger.warning("Invite not translated: %r", error)
     with database() as db:
         family = db.add("families", book_key=secrets.token_urlsafe(18), sit_key=secrets.token_urlsafe(18),
                         asker=asker, elder=elder, asker_lang=form["asker_lang"], elder_lang=form["elder_lang"],
-                        created=time.time())
+                        relation=relation, invite=invite, **genders, created=time.time())
     return redirect(url_for("book", key=family["book_key"]), 303)
+
+
+def group_of(family):
+    return RELATIONS[family["relation"] or "grandparent"][3]
 
 
 @app.get("/book/<key>")
 def book(key):
     family = find_family(key, "book")
-    return render_template("book.html", family=family, rooms=ROOMS, questions=ROOM_QUESTIONS,
+    return render_template("book.html", family=family, rooms=ROOMS,
+                           questions=ROOM_QUESTIONS[group_of(family)],
+                           invite=family["invite"] or INVITE.format(**family),
                            photo_question=PHOTO_QUESTION, call_starters=CALL_STARTERS,
                            language=LANGUAGES[family["elder_lang"]][1],
+                           languages={code: names[1] for code, names in LANGUAGES.items()},
                            sit_link=url_for("sit", key=family["sit_key"], _external=True))
 
 
 @app.get("/sit/<key>")
 def sit(key):
     family = find_family(key, "sit")
-    return render_template("sit.html", family=family, words=WORDS[family["elder_lang"]])
+    with database() as db:
+        unsent = len(unsent_moments(db, family, "elder"))
+    return render_template("sit.html", family=family, words=WORDS[family["elder_lang"]], unsent=unsent)
 
 
 # ---- The grandparent's side ----
@@ -147,20 +165,48 @@ def begin(key):
         asked = {row["question"] for row in db.all("SELECT question FROM stories WHERE family_id=?", family["id"])}
         messages = db.all("SELECT * FROM messages WHERE family_id=? AND played=0 ORDER BY created", family["id"])
     if not story:
-        question = next((q for q in QUESTIONS if q not in asked), None)
-        if not question:
+        question = next((q for q in questions_in_turn(group_of(family)) if q not in asked), None)
+        if question:
+            story = add_question(family, question, "en-IN")
+        elif not messages:
             raise Problem("There are no more questions yet.", 404)
-        story = add_question(family, question, "en-IN")
-    parts = [] if family["greeted"] else [in_their_words(family, GREETING)]
-    parts += [message["words"] for message in messages] + [story["ask_now"]]
-    reply = say(family, " ".join(parts), question=story["ask_now"], story=story["id"],
-                photo=url_for("sit_photo", key=key, photo_id=story["photo_id"]) if story.get("photo_id") else None)
+    # The app speaks in one voice; messages from the asker are read in the voice they chose.
+    parts = [] if family["greeted"] else [(in_their_words(family, GREETING), "Female")]
+    parts += [(message["words"], family["asker_gender"]) for message in messages]
+    question = story["ask_now"] if story else in_their_words(family, THANKS)
+    with ThreadPoolExecutor(4) as pool:
+        *before, audio = pool.map(lambda part: sarvam.speak(part[0], family["elder_lang"], part[1]),
+                                  parts + [(question, "Female")])
+    photo = url_for("sit_photo", key=key, photo_id=story["photo_id"]) if story and story.get("photo_id") else None
+    reply = jsonify(before=before, audio=audio, question=question, photo=photo, story=story["id"] if story else None,
+                    done=not story, text=question)
     with database() as db:  # only once the speech is ready to play
         db.run("UPDATE families SET greeted=1 WHERE id=?", family["id"])
-        db.set_story(story["id"], status="talking")
+        if story:
+            db.set_story(story["id"], status="talking")
         for message in messages:
             db.run("UPDATE messages SET played=1 WHERE id=?", message["id"])
     return reply
+
+
+def uploaded_clips():
+    clips = [(upload.read(), "audio/mp4" if "mp4" in (upload.mimetype or "") else "audio/webm")
+             for upload in request.files.getlist("audio")[:CLIPS_PER_ANSWER]]
+    if not clips:
+        raise sarvam.Unclear
+    return clips
+
+
+def keep_clips(db, owner_id, clips):
+    for n, (audio, mime) in enumerate(clips):
+        db.add("clips", turn_id=owner_id, n=n, mime=mime, audio=audio)
+
+
+def thread_turns(db, story):
+    """Everything said in this story and the ones it continues, oldest first."""
+    root = story["parent_id"] or story["id"]
+    return db.all("SELECT turns.* FROM turns JOIN stories ON stories.id=turns.story_id "
+                  "WHERE stories.id=? OR stories.parent_id=? ORDER BY turns.created", root, root)
 
 
 def find_talking(family, story_id):
@@ -175,24 +221,24 @@ def find_talking(family, story_id):
 def answer(key):
     family = find_family(key, "sit")
     story = find_talking(family, request.form.get("story"))
-    clips = []
-    for upload in request.files.getlist("audio")[:CLIPS_PER_ANSWER]:
-        mime = "audio/mp4" if "mp4" in (upload.mimetype or "") else "audio/webm"
-        clips.append((upload.read(), mime))
-    if not clips:
-        raise sarvam.Unclear
+    clips = uploaded_clips()
     spend(family)
     heard = sarvam.hear([(audio, mime.split("/")[1]) for audio, mime in clips], family["elder_lang"])
 
     with database() as db:
         turn = db.add("turns", story_id=story["id"], question=story["ask_now"], heard=heard, created=time.time())
-        for n, (audio, mime) in enumerate(clips):
-            db.add("clips", turn_id=turn["id"], n=n, mime=mime, audio=audio)
+        keep_clips(db, turn["id"], clips)
         turns = db.all("SELECT * FROM turns WHERE story_id=? ORDER BY created", story["id"])
+        earlier = [turn for turn in thread_turns(db, story) if turn["story_id"] != story["id"]]
+        people = db.all("SELECT name, who FROM people WHERE family_id=? ORDER BY created DESC LIMIT 12", family["id"])
     # The answer is safe now. If a follow-up can't be made, end kindly rather than losing it.
-    if len(turns) < ANSWERS_PER_STORY:
+    noticed = sarvam.notice(heard)
+    if noticed["tender"]:
+        with database() as db:
+            db.set_story(story["id"], tender=1)
+    if len(turns) < ANSWERS_PER_STORY and not noticed["stop"]:
         try:
-            question = sarvam.follow_up(family, turns)
+            question = sarvam.follow_up(family, turns, earlier, people, noticed["tender"])
             reply = say(family, question, question=question, story=story["id"], done=False)
             with database() as db:
                 db.set_story(story["id"], ask_now=question)
@@ -219,6 +265,48 @@ def end_story(family, story):
         return say(family, in_their_words(family, THANKS), story=story["id"], done=True)
     except (ApiError, httpx.HTTPError):
         return jsonify(text="", audio=None, story=story["id"], done=True)
+
+
+def unsent_moments(db, family, side):
+    return db.all("SELECT * FROM moments WHERE family_id=? AND side=? AND day_id IS NULL ORDER BY created",
+                  family["id"], side)
+
+
+@app.post("/api/sit/<key>/moment")
+def tell_moment(key):
+    """They talk about their day. Kept until they choose to send it."""
+    family = find_family(key, "sit")
+    clips = uploaded_clips()
+    spend(family)
+    heard = sarvam.hear([(audio, mime.split("/")[1]) for audio, mime in clips], family["elder_lang"])
+    with database() as db:
+        moment = db.add("moments", family_id=family["id"], side="elder", words=heard,
+                        at=clean(request.form.get("at"), 12), created=time.time())
+        keep_clips(db, moment["id"], clips)
+    try:
+        return say(family, in_their_words(family, DAY_SAVED))
+    except (ApiError, httpx.HTTPError):
+        return jsonify(text="", audio=None)
+
+
+@app.post("/api/sit/<key>/day")
+def send_their_day(key):
+    family = find_family(key, "sit")
+    with database() as db:
+        moments = unsent_moments(db, family, "elder")
+    if not moments:
+        raise Problem("Nothing has been recorded yet.")
+    spend(family)
+    words = sarvam.narrate_day(family, "elder", moments)
+    with database() as db:
+        day = db.add("days", family_id=family["id"], side="elder", words=words, sent=1, created=time.time(),
+                     moment_ids=json.dumps([m["id"] for m in moments]))
+        for moment in moments:
+            db.run("UPDATE moments SET day_id=? WHERE id=?", day["id"], moment["id"])
+    try:
+        return say(family, in_their_words(family, DAY_SENT))
+    except (ApiError, httpx.HTTPError):
+        return jsonify(text="", audio=None)
 
 
 @app.post("/api/sit/<key>/letter/<story_id>")
@@ -276,9 +364,26 @@ def read_book(key):
                        "JOIN stories ON stories.id=turns.story_id WHERE family_id=? ORDER BY n", family["id"])
         people = db.all("SELECT id, name, who, story_id FROM people WHERE family_id=? ORDER BY created", family["id"])
         calls = db.all("SELECT id, note, created FROM calls WHERE family_id=? ORDER BY created DESC", family["id"])
+        moments = db.all("SELECT * FROM moments WHERE family_id=? ORDER BY created", family["id"])
+        moment_clips = db.all("SELECT clips.id, turn_id FROM clips JOIN moments ON moments.id=clips.turn_id "
+                              "WHERE family_id=? ORDER BY n", family["id"])
+        days = db.all("SELECT * FROM days WHERE family_id=? AND sent=1 ORDER BY created DESC LIMIT 30", family["id"])
+        papers = db.all("SELECT * FROM papers WHERE family_id=? ORDER BY created DESC", family["id"])
+        unplayed = db.one("SELECT count(*) AS n FROM messages WHERE family_id=? AND played=0", family["id"])["n"]
     for turn in turns:
         turn["clips"] = [url_for("clip", key=key, clip_id=c["id"]) for c in clips if c["turn_id"] == turn["id"]]
-    return jsonify(people=people, calls=calls, stories=[{
+    for day in days:
+        ids = json.loads(day.pop("moment_ids") or "[]")
+        day["notes"] = [m["words"] for m in moments if m["id"] in ids]
+        day["clips"] = [url_for("clip", key=key, clip_id=c["id"]) for c in moment_clips if c["turn_id"] in ids]
+    for paper in papers:
+        paper["photo"] = url_for("book_photo", key=key, photo_id=paper.pop("photo_id"))
+        paper["recipe"] = json.loads(paper["recipe"]) if paper["recipe"] else None
+        paper.pop("job_id")
+    return jsonify(people=people, calls=calls, days=days, papers=papers, unplayed=unplayed,
+                   moments=[{k: m[k] for k in ("id", "words", "at")} for m in moments
+                            if m["side"] == "asker" and not m["day_id"]], stories=[{
+        "parent": s["parent_id"], "tender": bool(s["tender"]),
         "id": s["id"], "question": s["question"], "status": s["status"], "created": s["created"],
         "letter": read_letter(s), "room": s["room"], "asked_on_call": bool(s["asked_on_call"]),
         "photo": url_for("book_photo", key=key, photo_id=s["photo_id"]) if s["photo_id"] else None,
@@ -290,8 +395,10 @@ def read_book(key):
 def clip(key, clip_id):
     family = find_family(key, "book")
     with database() as db:
-        found = db.one("SELECT clips.* FROM clips JOIN turns ON turns.id=clips.turn_id JOIN stories ON "
-                       "stories.id=turns.story_id WHERE clips.id=? AND family_id=?", clip_id, family["id"])
+        found = (db.one("SELECT clips.* FROM clips JOIN turns ON turns.id=clips.turn_id JOIN stories ON "
+                        "stories.id=turns.story_id WHERE clips.id=? AND family_id=?", clip_id, family["id"])
+                 or db.one("SELECT clips.* FROM clips JOIN moments ON moments.id=clips.turn_id "
+                           "WHERE clips.id=? AND family_id=? AND day_id IS NOT NULL", clip_id, family["id"]))
     if not found:
         abort(404)
     return send_file(io.BytesIO(found["audio"]), mimetype=found["mime"], conditional=True, etag=False)
@@ -313,22 +420,235 @@ def sit_photo(key, photo_id):
     return send_photo(find_family(key, "sit"), photo_id)
 
 
-def add_question(family, question, language, room=None, image=None):
-    ask_now = sarvam.phrase_question(family, question, language)
+def add_question(family, question, language, room=None, image=None, photo_id=None, parent_id=None, ask_now=None):
+    ask_now = ask_now or sarvam.phrase_question(family, question, language)
     with database() as db:
-        photo_id = db.add("photos", family_id=family["id"], image=image)["id"] if image else None
+        photo_id = db.add("photos", family_id=family["id"], image=image)["id"] if image else photo_id
         return db.add("stories", family_id=family["id"], question=question, ask_now=ask_now, photo_id=photo_id,
+                      parent_id=parent_id, asked_on_call=0, tender=0,
                       room=ROOM_OF.get(question, room), status="waiting", created=time.time(), changed=time.time())
+
+
+def uploaded_photo():
+    photo = request.files.get("photo")
+    image = photo.read() if photo else None
+    if image and not image.startswith(b"\xff\xd8\xff"):
+        raise Problem("That file isn't a photo we can use. Try a different one.")
+    return image
+
+
+@app.post("/api/book/<key>/more/<story_id>")
+def ask_more(key, story_id):
+    """Pick up a finished story where it was left."""
+    family = find_family(key, "book")
+    with database() as db:
+        story = db.one("SELECT * FROM stories WHERE id=? AND family_id=? AND status='done'", story_id, family["id"])
+        if not story:
+            abort(404)
+        root = story["parent_id"] or story["id"]
+        if db.one("SELECT id FROM stories WHERE parent_id=? AND status='waiting'", root):
+            raise Problem("There is already a question waiting about this story.")
+        earlier = thread_turns(db, story)
+    spend(family)
+    ask_now = sarvam.follow_up(family, [], earlier)
+    question = sarvam.translate(ask_now, family["elder_lang"], family["asker_lang"])
+    add_question(family, question, None, story["room"], photo_id=story["photo_id"], parent_id=root, ask_now=ask_now)
+    return jsonify(question=question)
+
+
+@app.post("/api/book/<key>/photo-idea")
+def photo_idea(key):
+    family = find_family(key, "book")
+    image = uploaded_photo()
+    if not image:
+        raise Problem("Choose a photo first.")
+    spend(family)
+    return jsonify(question=sarvam.suggest_photo_question(family, image))
+
+
+@app.post("/api/book/<key>/dictate")
+def dictate(key):
+    family = find_family(key, "book")
+    audio, mime = uploaded_clips()[0]
+    spend(family)
+    return jsonify(text=sarvam.dictate(audio, mime.split("/")[1], family["asker_lang"]))
+
+
+@app.post("/api/book/<key>/paper")
+def add_paper(key):
+    """Start reading a photographed letter or recipe."""
+    family = find_family(key, "book")
+    image = uploaded_photo()
+    if not image:
+        raise Problem("Choose a photo first.")
+    language = request.form.get("language")
+    spend(family)
+    job_id = sarvam.start_reading(image, language if language in LANGUAGES else family["elder_lang"])
+    with database() as db:
+        photo_id = db.add("photos", family_id=family["id"], image=image)["id"]
+        db.add("papers", family_id=family["id"], photo_id=photo_id, job_id=job_id, status="reading",
+               room="kitchen" if request.form.get("room") == "kitchen" else "cupboard", created=time.time())
+    return jsonify(ok=True)
+
+
+@app.post("/api/book/<key>/paper/<paper_id>")
+def check_paper(key, paper_id):
+    """See whether a paper has been read yet, and translate it when it has."""
+    family = find_family(key, "book")
+    with database() as db:
+        paper = db.one("SELECT * FROM papers WHERE id=? AND family_id=? AND status='reading'", paper_id, family["id"])
+    if not paper:
+        return jsonify(ok=True)
+    try:
+        words = sarvam.finish_reading(paper["job_id"])
+    except sarvam.Unclear:
+        words = ""
+    if words is None:
+        return jsonify(ok=False)
+    meaning, recipe = "", None
+    if words:
+        target = family["asker_lang"]
+        source = next((code for code in (family["elder_lang"], target, *LANGUAGES) if sarvam.in_script(words, code)),
+                      family["elder_lang"])
+        recipe = sarvam.recipe_from(words, target) if paper["room"] == "kitchen" else None
+        meaning = sarvam.translate(words, source, target)
+    with database() as db:
+        db.run("UPDATE papers SET status=?, words=?, meaning=?, recipe=? WHERE id=?", "read" if words else "unreadable",
+               words, meaning, json.dumps(recipe, ensure_ascii=False) if recipe else None, paper_id)
+    return jsonify(ok=True)
+
+
+@app.post("/api/book/<key>/paper/<paper_id>/ask")
+def ask_about_paper(key, paper_id):
+    """Show them the paper and ask about it."""
+    family = find_family(key, "book")
+    question = clean(request.form.get("question"), 300)
+    with database() as db:
+        paper = db.one("SELECT * FROM papers WHERE id=? AND family_id=?", paper_id, family["id"])
+    if not paper or not question:
+        raise Problem("Write a question first.")
+    spend(family)
+    add_question(family, question, family["asker_lang"], paper["room"], photo_id=paper["photo_id"])
+    return jsonify(ok=True)
+
+
+@app.post("/api/book/<key>/paper/<paper_id>/delete")
+def delete_paper(key, paper_id):
+    family = find_family(key, "book")
+    with database() as db:
+        paper = db.one("SELECT * FROM papers WHERE id=? AND family_id=?", paper_id, family["id"])
+        if paper:
+            db.run("DELETE FROM papers WHERE id=?", paper_id)
+            if not db.one("SELECT id FROM stories WHERE photo_id=?", paper["photo_id"]):
+                db.run("DELETE FROM photos WHERE id=?", paper["photo_id"])
+    return jsonify(ok=True)
+
+
+# ---- The day, told by the asker ----
+
+@app.post("/api/book/<key>/moment")
+def add_moment(key):
+    family = find_family(key, "book")
+    words = clean(request.form.get("words"), 500)
+    if not words:
+        raise Problem("Write or say what happened first.")
+    with database() as db:
+        if len(unsent_moments(db, family, "asker")) >= 30:
+            raise Problem("That's a full day. Send it before adding more.")
+        db.add("moments", family_id=family["id"], side="asker", words=words, at=clean(request.form.get("at"), 12),
+               created=time.time())
+    return jsonify(ok=True)
+
+
+@app.post("/api/book/<key>/moment/<moment_id>/delete")
+def delete_moment(key, moment_id):
+    family = find_family(key, "book")
+    with database() as db:
+        db.run("DELETE FROM moments WHERE id=? AND family_id=? AND side='asker' AND day_id IS NULL",
+               moment_id, family["id"])
+    return jsonify(ok=True)
+
+
+@app.post("/api/book/<key>/day")
+def draft_day(key):
+    """Put the day together so the asker can check it. Nothing is sent yet."""
+    family = find_family(key, "book")
+    with database() as db:
+        moments = unsent_moments(db, family, "asker")
+    if not moments:
+        raise Problem("Add something from your day first.")
+    spend(family)
+    words = sarvam.narrate_day(family, "asker", moments)
+    meaning = sarvam.translate(words, family["elder_lang"], family["asker_lang"])
+    audio = sarvam.speak(words, family["elder_lang"], family["asker_gender"])
+    with database() as db:
+        db.run("DELETE FROM days WHERE family_id=? AND side='asker' AND sent=0", family["id"])
+        day = db.add("days", family_id=family["id"], side="asker", words=words, meaning=meaning, sent=0,
+                     moment_ids=json.dumps([m["id"] for m in moments]), created=time.time())
+    return jsonify(id=day["id"], words=words, meaning=meaning, audio=audio)
+
+
+@app.post("/api/book/<key>/day/<day_id>/send")
+def send_day(key, day_id):
+    family = find_family(key, "book")
+    with database() as db:
+        sent = db.run("UPDATE days SET sent=1 WHERE id=? AND family_id=? AND side='asker' AND sent=0",
+                      day_id, family["id"]).rowcount
+        if not sent:
+            raise Problem("This day has already been sent, or was changed. Put it together again.", 409)
+        day = db.one("SELECT * FROM days WHERE id=?", day_id)
+        for moment_id in json.loads(day["moment_ids"]):
+            db.run("UPDATE moments SET day_id=? WHERE id=? AND family_id=?", day_id, moment_id, family["id"])
+        db.add("messages", family_id=family["id"], words=day["words"], created=time.time())
+    return jsonify(ok=True)
+
+
+@app.post("/api/book/<key>/day/<day_id>/listen")
+def listen_day(key, day_id):
+    """Read a day they sent aloud in the asker's language. Made once, then reused."""
+    family = find_family(key, "book")
+    name = f"{family['id']} {day_id}"
+    with database() as db:
+        saved = db.one("SELECT line FROM spoken_lines WHERE id=?", name)
+        day = db.one("SELECT * FROM days WHERE id=? AND family_id=? AND side='elder'", day_id, family["id"])
+    if saved:
+        return jsonify(json.loads(saved["line"]))
+    if not day:
+        abort(404)
+    spend(family)
+    made = {"audio": sarvam.speak(day["words"], family["asker_lang"], family["elder_gender"])}
+    with database() as db:
+        db.add("spoken_lines", id=name, family_id=family["id"], line=json.dumps(made))
+    return jsonify(made)
+
+
+@app.post("/api/book/<key>/day/<day_id>/delete")
+def delete_day(key, day_id):
+    family = find_family(key, "book")
+    with database() as db:
+        if db.one("SELECT id FROM days WHERE id=? AND family_id=?", day_id, family["id"]):
+            db.run("DELETE FROM clips WHERE turn_id IN (SELECT id FROM moments WHERE day_id=?)", day_id)
+            db.run("DELETE FROM moments WHERE day_id=?", day_id)
+            db.run("DELETE FROM days WHERE id=?", day_id)
+            db.run("DELETE FROM spoken_lines WHERE id=?", f"{family['id']} {day_id}")
+    return jsonify(ok=True)
+
+
+@app.post("/api/book/<key>/new-link")
+def new_link(key):
+    """Switch off the old talking link and make a new one."""
+    family = find_family(key, "book")
+    sit_key = secrets.token_urlsafe(18)
+    with database() as db:
+        db.run("UPDATE families SET sit_key=? WHERE id=?", sit_key, family["id"])
+    return jsonify(link=url_for("sit", key=sit_key, _external=True))
 
 
 @app.post("/api/book/<key>/question")
 def ask(key):
     family = find_family(key, "book")
     question, room = clean(request.form.get("question"), 300), request.form.get("room")
-    photo = request.files.get("photo")
-    image = photo.read() if photo else None
-    if image and not image.startswith(b"\xff\xd8\xff"):
-        raise Problem("That file isn't a photo we can use. Try a different one.")
+    image = uploaded_photo()
     if image and not question:
         question = PHOTO_QUESTION
     if not question:
@@ -411,7 +731,7 @@ def message(key):
     if not words:
         raise Problem("Write a message first.")
     spend(family)
-    translated = sarvam.translate(words, family["asker_lang"], family["elder_lang"])
+    translated = sarvam.translate(words, family["asker_lang"], family["elder_lang"], family["asker_gender"])
     with database() as db:
         db.add("messages", family_id=family["id"], words=translated, created=time.time())
     return jsonify(ok=True)
@@ -423,7 +743,9 @@ def delete(key, story_id):
     with database() as db:
         story = db.one("SELECT * FROM stories WHERE id=? AND family_id=?", story_id, family["id"])
         if story:
-            db.run("DELETE FROM photos WHERE id=?", story["photo_id"])
+            if not (db.one("SELECT id FROM papers WHERE photo_id=?", story["photo_id"]) or db.one(
+                    "SELECT id FROM stories WHERE photo_id=? AND id<>?", story["photo_id"], story_id)):
+                db.run("DELETE FROM photos WHERE id=?", story["photo_id"])
             db.run("DELETE FROM people WHERE story_id=?", story_id)
             db.run("DELETE FROM spoken_lines WHERE id=?", f"{family['id']} {story_id}")
             db.run("DELETE FROM clips WHERE turn_id IN (SELECT id FROM turns WHERE story_id=?)", story_id)

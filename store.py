@@ -23,10 +23,20 @@ CREATE TABLE IF NOT EXISTS people (id TEXT PRIMARY KEY, family_id TEXT, story_id
 CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, family_id TEXT, note TEXT, created DOUBLE PRECISION);
 CREATE TABLE IF NOT EXISTS spoken_lines (id TEXT PRIMARY KEY, family_id TEXT, line TEXT);
 CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, family_id TEXT, image BLOB);
+CREATE TABLE IF NOT EXISTS moments (id TEXT PRIMARY KEY, family_id TEXT, side TEXT, words TEXT, at TEXT,
+  day_id TEXT, created DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS days (id TEXT PRIMARY KEY, family_id TEXT, side TEXT, words TEXT, meaning TEXT,
+  moment_ids TEXT, sent INTEGER DEFAULT 0, created DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS papers (id TEXT PRIMARY KEY, family_id TEXT, photo_id TEXT, room TEXT, job_id TEXT,
+  status TEXT, words TEXT, meaning TEXT, recipe TEXT, created DOUBLE PRECISION);
 CREATE TABLE IF NOT EXISTS usage (name TEXT PRIMARY KEY, n INTEGER);
 """
 # Columns added after the first release, so that existing databases keep working.
-NEW_COLUMNS = {"room": "TEXT", "photo_id": "TEXT", "asked_on_call": "INTEGER DEFAULT 0"}
+NEW_COLUMNS = {
+    "stories": {"room": "TEXT", "photo_id": "TEXT", "asked_on_call": "INTEGER DEFAULT 0", "parent_id": "TEXT",
+                "tender": "INTEGER DEFAULT 0"},
+    "families": {"relation": "TEXT DEFAULT 'grandparent'", "asker_gender": "TEXT", "invite": "TEXT"},
+}
 # Story status: waiting -> talking -> told -> writing -> done
 
 
@@ -88,12 +98,15 @@ def create_tables():
         for statement in SCHEMA.split(";"):
             if statement.strip():
                 db.run(statement.replace("BLOB", "BYTEA") if db.postgres else statement)
-        existing = ({row["column_name"] for row in db.all(
-            "SELECT column_name FROM information_schema.columns WHERE table_name='stories'")} if db.postgres
-            else {row["name"] for row in db.all("PRAGMA table_info(stories)")})
-        for name, kind in NEW_COLUMNS.items():
-            if name not in existing:
-                db.run(f"ALTER TABLE stories ADD COLUMN {name} {kind}")
+        for table, columns in NEW_COLUMNS.items():
+            if db.postgres:
+                rows = db.all("SELECT column_name AS name FROM information_schema.columns WHERE table_name=? "
+                              "AND table_schema=current_schema()", table)
+            else:
+                rows = db.all(f"PRAGMA table_info({table})")
+            for name, kind in columns.items():
+                if name not in {row["name"] for row in rows}:
+                    db.run(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
 
 
 def read_letter(story):

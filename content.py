@@ -8,56 +8,127 @@ LANGUAGES = {
     "ta-IN": ("தமிழ்", "Tamil"), "te-IN": ("తెలుగు", "Telugu"),
 }
 
-_KEYS = ("listen", "speak", "done", "wait", "again", "finish", "retry")
+_KEYS = ("listen", "speak", "done", "wait", "again", "finish", "retry",
+         "my_day", "send", "more")
 _WORDS = {
-    "hi-IN": ("सुनिए", "बोलिए", "हो गया", "एक पल…", "फिर से सुनिए", "बस, इतना ही", "फिर से कोशिश कीजिए"),
-    "en-IN": ("Listen", "Speak", "I'm done", "One moment…", "Hear it again", "That's all", "Please try again"),
-    "bn-IN": ("শুনুন", "বলুন", "হয়ে গেছে", "এক মুহূর্ত…", "আবার শুনুন", "এটুকুই", "আবার চেষ্টা করুন"),
-    "gu-IN": ("સાંભળો", "બોલો", "થઈ ગયું", "એક ક્ષણ…", "ફરી સાંભળો", "બસ, આટલું જ", "ફરી પ્રયત્ન કરો"),
-    "kn-IN": ("ಕೇಳಿ", "ಮಾತನಾಡಿ", "ಆಯಿತು", "ಒಂದು ಕ್ಷಣ…", "ಮತ್ತೆ ಕೇಳಿ", "ಇಷ್ಟೇ", "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ"),
-    "ml-IN": ("കേൾക്കൂ", "സംസാരിക്കൂ", "കഴിഞ്ഞു", "ഒരു നിമിഷം…", "വീണ്ടും കേൾക്കൂ", "ഇത്രമാത്രം", "വീണ്ടും ശ്രമിക്കൂ"),
-    "mr-IN": ("ऐका", "बोला", "झालं", "एक क्षण…", "पुन्हा ऐका", "बस, एवढंच", "पुन्हा प्रयत्न करा"),
-    "od-IN": ("ଶୁଣନ୍ତୁ", "କୁହନ୍ତୁ", "ହୋଇଗଲା", "ଗୋଟିଏ ମୁହୂର୍ତ୍ତ…", "ପୁଣି ଶୁଣନ୍ତୁ", "ଏତିକି", "ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"),
-    "pa-IN": ("ਸੁਣੋ", "ਬੋਲੋ", "ਹੋ ਗਿਆ", "ਇੱਕ ਪਲ…", "ਫਿਰ ਸੁਣੋ", "ਬੱਸ, ਇੰਨਾ ਹੀ", "ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ"),
-    "ta-IN": ("கேளுங்கள்", "பேசுங்கள்", "முடிந்தது", "ஒரு நிமிடம்…", "மீண்டும் கேளுங்கள்", "இவ்வளவுதான்", "மீண்டும் முயற்சிக்கவும்"),
-    "te-IN": ("వినండి", "మాట్లాడండి", "అయిపోయింది", "ఒక్క క్షణం…", "మళ్ళీ వినండి", "ఇంతే", "మళ్ళీ ప్రయత్నించండి"),
+    "hi-IN": ("सुनिए", "बोलिए", "हो गया", "एक पल…", "फिर से सुनिए", "बस, इतना ही", "फिर से कोशिश कीजिए",
+              "मेरा दिन", "भेज दीजिए", "और बताइए"),
+    "en-IN": ("Listen", "Speak", "I'm done", "One moment…", "Hear it again", "That's all", "Please try again",
+              "My day", "Send", "Tell more"),
+    "bn-IN": ("শুনুন", "বলুন", "হয়ে গেছে", "এক মুহূর্ত…", "আবার শুনুন", "এটুকুই", "আবার চেষ্টা করুন",
+              "আমার দিন", "পাঠিয়ে দিন", "আরও বলুন"),
+    "gu-IN": ("સાંભળો", "બોલો", "થઈ ગયું", "એક ક્ષણ…", "ફરી સાંભળો", "બસ, આટલું જ", "ફરી પ્રયત્ન કરો",
+              "મારો દિવસ", "મોકલી દો", "વધુ કહો"),
+    "kn-IN": ("ಕೇಳಿ", "ಮಾತನಾಡಿ", "ಆಯಿತು", "ಒಂದು ಕ್ಷಣ…", "ಮತ್ತೆ ಕೇಳಿ", "ಇಷ್ಟೇ", "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+              "ನನ್ನ ದಿನ", "ಕಳುಹಿಸಿ", "ಇನ್ನೂ ಹೇಳಿ"),
+    "ml-IN": ("കേൾക്കൂ", "സംസാരിക്കൂ", "കഴിഞ്ഞു", "ഒരു നിമിഷം…", "വീണ്ടും കേൾക്കൂ", "ഇത്രമാത്രം", "വീണ്ടും ശ്രമിക്കൂ",
+              "എന്റെ ദിവസം", "അയയ്ക്കൂ", "കൂടുതൽ പറയൂ"),
+    "mr-IN": ("ऐका", "बोला", "झालं", "एक क्षण…", "पुन्हा ऐका", "बस, एवढंच", "पुन्हा प्रयत्न करा",
+              "माझा दिवस", "पाठवा", "अजून सांगा"),
+    "od-IN": ("ଶୁଣନ୍ତୁ", "କୁହନ୍ତୁ", "ହୋଇଗଲା", "ଗୋଟିଏ ମୁହୂର୍ତ୍ତ…", "ପୁଣି ଶୁଣନ୍ତୁ", "ଏତିକି", "ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ",
+              "ମୋ ଦିନ", "ପଠାନ୍ତୁ", "ଆଉ କୁହନ୍ତୁ"),
+    "pa-IN": ("ਸੁਣੋ", "ਬੋਲੋ", "ਹੋ ਗਿਆ", "ਇੱਕ ਪਲ…", "ਫਿਰ ਸੁਣੋ", "ਬੱਸ, ਇੰਨਾ ਹੀ", "ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+              "ਮੇਰਾ ਦਿਨ", "ਭੇਜ ਦਿਓ", "ਹੋਰ ਦੱਸੋ"),
+    "ta-IN": ("கேளுங்கள்", "பேசுங்கள்", "முடிந்தது", "ஒரு நிமிடம்…", "மீண்டும் கேளுங்கள்", "இவ்வளவுதான்", "மீண்டும் முயற்சிக்கவும்",
+              "என் நாள்", "அனுப்புங்கள்", "மேலும் சொல்லுங்கள்"),
+    "te-IN": ("వినండి", "మాట్లాడండి", "అయిపోయింది", "ఒక్క క్షణం…", "మళ్ళీ వినండి", "ఇంతే", "మళ్ళీ ప్రయత్నించండి",
+              "నా రోజు", "పంపండి", "ఇంకా చెప్పండి"),
 }
 WORDS = {code: dict(zip(_KEYS, words)) for code, words in _WORDS.items()}
 
+# Who the house belongs to: (label, how prompts describe them, what the asker is to them, question set)
+RELATIONS = {
+    "grandparent": ("Grandparent", "a grandparent", "grandchild", "elder"),
+    "parent": ("Parent", "a parent", "child", "parent"),
+    "relative": ("Aunt, uncle or older relative", "an older relative", "younger relative", "elder"),
+    "sibling": ("Brother, sister or cousin", "a sibling or cousin", "sibling or cousin", "peer"),
+    "friend": ("Friend", "a close friend", "friend", "peer"),
+}
+
 # Story rooms in the house, with questions that would light them.
 ROOMS = {
-    "kitchen": ("Kitchen", "Food from the old days. Any dish that gets explained becomes a recipe card."),
+    "kitchen": ("Kitchen", "Food stories. Any dish that gets explained becomes a recipe card."),
     "courtyard": ("Courtyard", "Childhood, games, school and festivals."),
-    "cupboard": ("Cupboard", "Old photos, weddings and treasured things."),
+    "cupboard": ("Cupboard", "Old photos, old letters, weddings and treasured things."),
     "door": ("Front door", "Leaving home, first jobs and long journeys."),
 }
 ROOM_QUESTIONS = {
-    "kitchen": [
-        "What did your kitchen smell like when you were a child?",
-        "Which dish did your mother make better than anyone, and how did she make it?",
-        "What did you cook the first time you cooked for the whole family?",
-    ],
-    "courtyard": [
-        "What games did you play with your friends when you were small?",
-        "Which festival did you wait for all year, and what happened that day?",
-        "What was your school like, and which teacher do you still remember?",
-        "What mischief did my parents get up to when they were children?",
-    ],
-    "cupboard": [
-        "What do you remember about your wedding day?",
-        "What is the oldest thing you still keep, and who gave it to you?",
-        "Which clothes did you save for special days?",
-    ],
-    "door": [
-        "What was the first thing you bought with your own money?",
-        "Tell me about the day you first left home. Who came to see you off?",
-        "How did you get news from family who lived far away?",
-    ],
+    "elder": {
+        "kitchen": [
+            "What did your kitchen smell like when you were a child?",
+            "Which dish did your mother make better than anyone, and how did she make it?",
+            "What did you cook the first time you cooked for the whole family?",
+        ],
+        "courtyard": [
+            "What games did you play with your friends when you were small?",
+            "Which festival did you wait for all year, and what happened that day?",
+            "What was your school like, and which teacher do you still remember?",
+            "What mischief did my parents get up to when they were children?",
+        ],
+        "cupboard": [
+            "What do you remember about your wedding day?",
+            "What is the oldest thing you still keep, and who gave it to you?",
+            "Which clothes did you save for special days?",
+        ],
+        "door": [
+            "What was the first thing you bought with your own money?",
+            "Tell me about the day you first left home. Who came to see you off?",
+            "How did you get news from family who lived far away?",
+        ],
+    },
+    "parent": {
+        "kitchen": [
+            "What did you eat when money was tight, and did you like it?",
+            "Which dish of your mother's have you never managed to copy?",
+            "What did you cook for me first, and did I eat it?",
+        ],
+        "courtyard": [
+            "What trouble did you get into at school that you never told me about?",
+            "Who was your best friend when you were my age, and where are they now?",
+            "What was I like when I was very small?",
+        ],
+        "cupboard": [
+            "How did you two meet, and what did you first think of each other?",
+            "What is something of mine that you have kept all these years?",
+            "Which song or film takes you back to being young?",
+        ],
+        "door": [
+            "What was your first job, and what did you do with your first salary?",
+            "What did you want to become before life got busy?",
+            "What was the hardest move or decision you made for our family?",
+        ],
+    },
+    "peer": {
+        "kitchen": [
+            "What do you cook when you miss home?",
+            "Which street food from our childhood would you eat right now?",
+        ],
+        "courtyard": [
+            "What is the funniest thing we did together as children?",
+            "Which teacher or neighbour do you still tell stories about?",
+            "What did we fight about that seems silly now?",
+        ],
+        "cupboard": [
+            "Which old photo of us do you like best, and what happened that day?",
+            "What is one thing from those days that you still keep?",
+        ],
+        "door": [
+            "What was your first week like in the place you live now?",
+            "What has surprised you most about your life since we last lived close by?",
+        ],
+    },
 }
 PHOTO_QUESTION = "Who is in this photo, and what happened that day?"
-# Asked in turn when the grandchild hasn't chosen: one from each room, then round again.
-QUESTIONS = [ROOM_QUESTIONS[room][n] for n in range(4) for room in ROOMS if n < len(ROOM_QUESTIONS[room])]
-ROOM_OF = {question: room for room, questions in ROOM_QUESTIONS.items() for question in questions}
+ROOM_OF = {question: room for group in ROOM_QUESTIONS.values() for room, questions in group.items()
+           for question in questions}
+
+
+def questions_in_turn(group):
+    """One question from each room, then round again."""
+    rooms = ROOM_QUESTIONS[group]
+    return [rooms[room][n] for n in range(4) for room in ROOMS if n < len(rooms[room])]
+
+
 # For a call made before there are enough letters to suggest something better.
 CALL_STARTERS = ["What did you cook today?", "Who came to visit this week?", "What made you laugh recently?"]
 FIRST_LINE = "{elder}, I was thinking of you today. How are you?"
@@ -65,3 +136,6 @@ FIRST_LINE = "{elder}, I was thinking of you today. How are you?"
 GREETING = ("{elder}, this question is from {asker}. You can answer in your own words, and take your time. "
             "Your voice will be kept safely for your family.")
 THANKS = "Thank you, {elder}. I will send this to {asker}."
+INVITE = "{elder}, {asker} has something for you. Open this link and tap the big button."
+DAY_SAVED = "I have kept that safely. Tell me more, or press the big button to send your day to {asker}."
+DAY_SENT = "Your day is on its way to {asker}."
