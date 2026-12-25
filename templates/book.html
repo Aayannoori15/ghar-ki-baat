@@ -42,6 +42,12 @@
   <p>Want a quick look around? It takes under a minute.</p>
   <div class="row"><button class="go" value="yes" type="button">Show me around</button><button class="plain" value="no" type="button">No thanks</button></div>
 </dialog>
+<dialog class="film" id="film" aria-labelledby="film-title">
+  <div class="film-top"><h2 id="film-title"></h2><button class="plain" id="film-close" type="button">Close</button></div>
+  <canvas role="img" aria-label="An animated film of this story. The captions below the picture say what is told."></canvas>
+  <div class="row"><button class="go" id="film-play" type="button">Play</button><button class="plain" id="film-save" type="button">Save the film</button><button class="plain" id="film-again" type="button">Make a different version</button></div>
+  <p id="film-status" role="status"></p>
+</dialog>
 <dialog class="tour" id="guide" aria-labelledby="tour-title">
   <div class="spot" id="spot"></div>
   <div class="tip" id="tip">
@@ -51,6 +57,7 @@
 </dialog>
 <script>const HOUSE = {{ {"rooms": rooms, "questions": questions, "photoQuestion": photo_question, "starters": call_starters, "languages": languages, "theirLanguage": family.elder_lang} | tojson }};</script>
 <script src="{{ url_for('static', filename='house.js') }}"></script>
+<script src="{{ url_for('static', filename='film.js') }}"></script>
 <script src="{{ url_for('static', filename='book.js') }}"></script>
 <script src="{{ url_for('static', filename='tour.js') }}"></script>
 {% endblock %}

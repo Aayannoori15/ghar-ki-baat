@@ -75,7 +75,9 @@ function drawLetter(story) {
       letter.append(sheet);
     }
     const last = make("div", "", "sheet");
-    last.append(listenButton(story.turns.flatMap(t => t.clips), `Hear ${elder} tell it`));
+    const ways = make("div", "", "row");
+    ways.append(listenButton(story.turns.flatMap(t => t.clips), `Hear ${elder} tell it`), button("Watch it as a film", "go film-button", () => openFilm(story)));
+    last.append(ways);
     const full = make("details");
     full.append(make("summary", "Everything that was said"));
     story.turns.forEach(t => { const turn = make("div", "", "turn"); turn.append(make("p", t.question), make("p", t.heard)); full.append(turn); });
@@ -312,6 +314,66 @@ function sureButton(label, question, action) {
     try { await action(); await load(true); } catch (error) { tell(error.message, true); b.disabled = false; }
   });
   return b;
+}
+
+// ---- The film: a storyboard from the director, drawn by film.js, told in their own voice ----
+
+async function openFilm(story) {
+  const dialog = document.getElementById("film"), canvas = dialog.querySelector("canvas"), status = document.getElementById("film-status");
+  const [playButton, saveButton, againButton, closeButton] = ["play", "save", "again", "close"].map(n => document.getElementById(`film-${n}`));
+  const controls = [playButton, saveButton, againButton];
+  let film = null, closed = false;
+  if (playing) { playing.button.click(); }
+  const say = text => { status.textContent = text; };
+  async function build(again) {
+    controls.forEach(b => { b.disabled = true; });
+    film?.close(); film = null;
+    say(again ? "Planning a different version…" : `Planning the scenes from ${elder}'s words…`);
+    try {
+      const form = new FormData();
+      if (again) form.append("again", "1");
+      const { scenes } = await call(`/film/${story.id}`, form);
+      if (closed) return;
+      const { title, ask_next } = story.letter;
+      const made = Film.player(canvas, scenes, story.turns, {
+        title, by:`A story told by ${elder}`, endSmall:story.tender ? "Thank you for telling us" : `Ask ${elder} when you call`,
+        endLarge:story.tender ? `Call ${elder} today` : ask_next, endNote:"Ghar Ki Baat", file:`${elder}-${title}`.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 60),
+      }, state => { playButton.textContent = state === "playing" ? "Pause" : "Play"; playButton.dataset.state = state; });
+      say("Loading the recording…");
+      await made.prepare();
+      if (closed) return made.close();
+      film = made;
+      say(`${Math.round(film.total)} seconds, ${count(scenes.length, "scene", "scenes")}`);
+      controls.forEach(b => { b.disabled = false; });
+      playButton.focus();
+    } catch (error) { say(error.message); againButton.disabled = false; }
+  }
+  playButton.textContent = "Play"; playButton.dataset.state = "stopped";
+  playButton.onclick = () => playButton.dataset.state === "playing" ? film.pause() : film.play();
+  againButton.onclick = () => build(true);
+  saveButton.onclick = async () => {
+    controls.forEach(b => { b.disabled = true; });
+    say("Saving plays the film once. Keep this page open until it ends.");
+    try {
+      const file = await film.save();
+      if (file && !closed) {
+        const link = Object.assign(make("a"), { href:URL.createObjectURL(file), download:file.name });
+        link.click();
+        say("Saved. You can send the file on WhatsApp.");
+        if (navigator.canShare?.({ files:[file] })) {
+          const share = button("Share it now", "small", () => navigator.share({ files:[file] }).catch(() => {}));
+          status.append(" ", share);
+        }
+      } else if (!closed) say("Saving stopped before the end.");
+    } catch (error) { say(error.message); }
+    controls.forEach(b => { b.disabled = false; });
+  };
+  closeButton.onclick = () => dialog.close();
+  dialog.onclose = () => { closed = true; film?.close(); };
+  document.getElementById("film-title").textContent = story.letter.title;
+  canvas.width = 1280; canvas.height = 720;
+  dialog.showModal();
+  build(false);
 }
 
 // ---- The day ----
