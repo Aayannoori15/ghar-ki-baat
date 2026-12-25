@@ -5,6 +5,7 @@ import secrets
 import sqlite3
 import time
 from contextlib import contextmanager
+from functools import lru_cache
 from pathlib import Path
 
 SCHEMA = """
@@ -84,19 +85,29 @@ def address(value):
     raise SystemExit("DATABASE_URL must be the whole address, starting with postgresql://")
 
 
+@lru_cache(maxsize=1)
+def pool(value):
+    """Keep a few Postgres connections open: opening one can take longer than all the queries in a request."""
+    from psycopg.rows import dict_row
+    from psycopg_pool import ConnectionPool
+    where = address(value)
+    return ConnectionPool(where.pop("conninfo", ""), min_size=1, max_size=8, timeout=30, max_idle=240, open=True,
+                          check=ConnectionPool.check_connection,
+                          kwargs={**where, "row_factory": dict_row, "connect_timeout": 15, "prepare_threshold": None})
+
+
 @contextmanager
 def database():
-    """Open a connection; commit if the block succeeds, roll back if it fails."""
+    """Use a connection; commit if the block succeeds, roll back if it fails."""
     url = os.environ.get("DATABASE_URL", "").strip().strip("\"'")
     if url:
-        import psycopg
-        from psycopg.rows import dict_row
-        connection = psycopg.connect(**address(url), row_factory=dict_row, connect_timeout=15, prepare_threshold=None)
-    else:
-        connection = sqlite3.connect(os.environ.get("SQLITE_PATH", Path(__file__).parent / "family.db"), timeout=15)
-        connection.row_factory = sqlite3.Row
+        with pool(url).connection() as connection:
+            yield Database(connection, True)
+        return
+    connection = sqlite3.connect(os.environ.get("SQLITE_PATH", Path(__file__).parent / "family.db"), timeout=15)
+    connection.row_factory = sqlite3.Row
     try:
-        yield Database(connection, bool(url))
+        yield Database(connection, False)
         connection.commit()
     except BaseException:
         connection.rollback()
