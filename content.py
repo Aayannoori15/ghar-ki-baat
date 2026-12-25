@@ -136,6 +136,6 @@ FIRST_LINE = "{elder}, I was thinking of you today. How are you?"
 GREETING = ("{elder}, this question is from {asker}. You can answer in your own words, and take your time. "
             "Your voice will be kept safely for your family.")
 THANKS = "Thank you, {elder}. I will send this to {asker}."
-INVITE = "{elder}, {asker} has something for you. Open this link and tap the big button."
+INVITE = "{elder}, this is for you from {asker}. Please open it, then press the big round circle and listen."
 DAY_SAVED = "I have kept that safely. Tell me more, or press the big button to send your day to {asker}."
 DAY_SENT = "Your day is on its way to {asker}."
