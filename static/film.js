@@ -303,5 +303,5 @@ const Film = (() => {
     }
     return { prepare, play, pause, stop, save, draw, close:() => { stop(); sound.close(); }, get total() { return total; }, get running() { return started !== null; } };
   }
-  return { player, paint:(canvas, s, t, p) => { cast = s.people.map(q => q.name); c = canvas.getContext("2d"); paint(s, t, p); caption(s.caption); }, PLACES:Object.keys(PLACES), THINGS:[...Object.keys(BIG), ...Object.keys(SMALLER), ...Object.keys(SKYBORNE)] };
+  return { player, paint:(canvas, s, t, p, names) => { cast = names || s.people.map(q => q.name); c = canvas.getContext("2d"); paint(s, t, p); caption(s.caption); }, PLACES:Object.keys(PLACES), THINGS:[...Object.keys(BIG), ...Object.keys(SMALLER), ...Object.keys(SKYBORNE)] };
 })();

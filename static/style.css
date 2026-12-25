@@ -65,10 +65,21 @@ textarea,.field { width:100%; padding:10px 12px; border:2px solid var(--ink); bo
 .sky { --sky:#8cc6df; --on-sky:var(--ink); background:var(--sky); color:var(--on-sky); padding:22px 14px 0; transition:background .6s; }
 .sky[data-time=evening] { --sky:#f0a35e; }
 .sky[data-time=night] { --sky:#17245f; --on-sky:#fff; }
-.masthead { max-width:980px; margin:0 auto 14px; padding:10px 4px 0; display:grid; grid-template-columns:auto 1fr; gap:26px 76px; align-items:center; }
-.names { font-family:"Rozha One",Names,"Noto Serif",serif; font-size:clamp(31px,3.7vw,44px); line-height:1.13; white-space:nowrap; }
-.names span { display:block; }
-.masthead p { font-size:21px; line-height:1.45; margin-bottom:12px; max-width:34em; }
+.opening { height:260vh; height:260svh; }
+.stage { position:sticky; top:0; height:100vh; height:100svh; overflow:hidden; padding:0; }
+.scene { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; transform-origin:0 0; }
+.scene .house { position:relative; flex:none; margin:0; max-width:none; } .scene .ground { flex:none; width:100%; margin:0; }
+.sign { position:relative; z-index:1; flex:none; background:var(--phone); }
+.nameblock { --shown:0%; position:absolute; inset:0; font-family:"Rozha One",Names,"Noto Serif",serif; overflow:hidden; }
+.nameblock span { display:block; font-size:4vmin; color:var(--bulb); }
+.nameblock svg { display:block; width:100%; height:100%; } .nameblock text { font-size:200px; fill:color-mix(in srgb,var(--bulb) var(--shown),#bd2b34); }
+.welcome { position:absolute; inset:0; display:grid; align-content:center; justify-items:center; text-align:center; gap:18px; padding:20px; color:#fff; opacity:1; }
+.opening.set .welcome > * { animation:arrive .7s 1s ease-out backwards; }
+@keyframes arrive { from { opacity:0; } }
+.welcome p { font-size:clamp(21px,2.3vw,28px); font-weight:700; line-height:1.4; max-width:29em; text-wrap:balance; }
+.welcome .headline { font:400 clamp(44px,8.2vw,112px)/1.04 "Rozha One","Noto Serif",serif; max-width:10.5em; }
+.welcome .row { justify-content:center; margin-top:8px; } .welcome .go { background:var(--bulb); color:var(--ink); font-size:22px; padding:14px 28px; } .welcome .go:hover { background:#fff; }
+.welcome .plain { font-size:20px; font-weight:700; color:#fff; } .welcome :focus-visible { outline-color:#fff; }
 .nameplate { max-width:980px; margin:0 auto 20px; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 26px; }
 .nameplate a { font-family:"Rozha One",Names,"Noto Serif",serif; font-size:23px; text-decoration:none; }
 .nameplate h1 { font-size:clamp(36px,7vw,58px); flex:1 1 auto; }
@@ -109,8 +120,16 @@ textarea,.field { width:100%; padding:10px 12px; border:2px solid var(--ink); bo
 /* Home */
 main > .page { padding-top:48px; padding-bottom:16px; }
 .guide { background:var(--ink); color:#fff; text-align:center; padding:16px 18px; font-size:21px; min-height:64px; }
-.page h2 { font-size:clamp(29px,5vw,40px); }
-.two { display:grid; grid-template-columns:1fr 250px; gap:44px; align-items:center; max-width:820px; }
+.page h2,.wide h2 { font-size:clamp(32px,4.6vw,52px); }
+.wide { max-width:1080px; margin:0 auto; padding:72px 24px; } .wide > p,.wide div > p { font-size:22px; line-height:1.45; max-width:36em; margin-top:14px; }
+.cinema { background:var(--ink); color:#fff; } .cinema :focus-visible { outline-color:#fff; }
+.cinema canvas { display:block; width:100%; margin:30px 0 14px; background:#101a4a; }
+.steps { list-style:none; margin:34px 0 0; padding:0; display:grid; grid-template-columns:repeat(3,1fr); gap:44px; }
+.steps svg { display:block; width:100%; max-width:240px; margin-bottom:18px; } .steps h3 { font-size:27px; line-height:1.2; } .steps p { font-size:20px; line-height:1.4; margin-top:8px; }
+.steps-part { padding-bottom:84px; }
+.ready { display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:center; }
+.quiet { background:transparent; color:var(--ink); border:2px solid var(--ink); } .quiet:hover { background:var(--ink); color:#fff; }
+.two { display:grid; grid-template-columns:1fr 250px; gap:56px; align-items:center; }
 .two p { margin-top:14px; font-size:21px; }
 .handset { background:var(--phone); color:#fff; padding:26px 18px 30px; border-radius:26px; text-align:center; }
 .handset p { font-size:19px; font-weight:700; margin:0 0 20px; line-height:1.4; }
@@ -118,14 +137,13 @@ main > .page { padding-top:48px; padding-bottom:16px; }
 .between { margin-bottom:10px; }
 .sample { margin-bottom:18px; }
 .flap h2,.flap h3,.panel .flap h3 { font-size:29px; margin:0; }
-.red-band { background:var(--phone); color:#fff; margin-top:10px; }
-.red-band .page { padding-top:44px; padding-bottom:48px; }
+.red-band { background:var(--phone); color:#fff; }
 .red-band p { font-size:21px; margin-top:12px; }
-.example-line { border-left:6px solid var(--bulb); padding-left:20px; margin-top:26px; }
+.example-line { border-left:6px solid var(--bulb); padding-left:24px; }
 .example-line p { margin-top:4px; } .example-line .quote { font-size:29px; }
 .address .go { justify-self:start; margin-top:6px; }
 
-.flip { grid-template-columns:300px 1fr; }
+.flip { grid-template-columns:380px 1fr; }
 .diary { background:#fffdf4; border-left:12px solid #c5413f; padding:20px 20px 22px; }
 .diary p { font-size:18px; margin:0 0 10px; } .diary .quote { font-size:22px; margin:16px 0 0; }
 .address .own { border-top:2px dashed var(--flap); padding-top:20px; }
@@ -160,6 +178,7 @@ fieldset legend { float:left; grid-column:1 / -1; padding:0; font:400 27px/1.2 "
 .tip h2 { font-size:27px; } .tip p { margin:6px 0 14px; } #tour-count { margin-left:auto; }
 
 /* Inside a family's house */
+#sky:not(.stage) .house { max-width:820px; }
 .strip { display:grid; grid-template-columns:1.15fr 1fr 1fr; background:var(--ink); color:#fff; }
 .strip > div { padding:24px 28px 28px; }
 .strip > div:first-child { background:#26378c; padding-left:max(20px,calc(50vw - 490px)); }
@@ -248,10 +267,14 @@ summary { cursor:pointer; min-height:44px; padding:8px 0; text-decoration:underl
 @media (max-width:760px) {
   .rooms { grid-template-columns:1fr 1fr; gap:7px; padding:7px; }
   .plate { padding:5px 9px 8px; } .plate b { font-size:18px; } .plate .note { font-size:15px; }
-  .roof { width:162%; margin-left:-5%; } .house { overflow:hidden; }
-  .masthead,.two,.strip { grid-template-columns:1fr; }
+  .roof { width:162%; margin-left:-5%; } .house { overflow:hidden; } .scene .house { overflow:visible; } .scene .roof { width:100%; margin:0; }
+  .two,.strip,.ready,.steps { grid-template-columns:1fr; }
+  .wide { padding:52px 20px; } .steps { gap:38px; } .ready { gap:30px; }
+  .welcome .row { flex-direction:column; }
   .flip > .diary { order:2; }
   .handset { max-width:270px; margin:0 auto; }
   .strip > div,.strip > div:first-child,.strip > div:last-child { padding:22px 20px 24px; }
 }
-@media (prefers-reduced-motion:reduce) { .ring,.room *,.spot { animation:none !important; transition:none !important; } }
+@media (prefers-reduced-motion:reduce) { .ring,.room *,.spot,.welcome > * { animation:none !important; transition:none !important; } }
+/* A phone held sideways */
+@media (max-height:480px) { .welcome { gap:8px; } .welcome .headline { font-size:min(13vh,44px); max-width:none; } .welcome p { font-size:18px; } .welcome .go { font-size:18px; padding:9px 20px; } .scene .room * { font-size:11px; padding-left:2px; padding-right:2px; } }

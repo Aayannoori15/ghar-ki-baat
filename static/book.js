@@ -76,7 +76,8 @@ function drawLetter(story) {
     }
     const last = make("div", "", "sheet");
     const ways = make("div", "", "row");
-    ways.append(listenButton(story.turns.flatMap(t => t.clips), `Hear ${elder} tell it`), button("Watch it as a film", "go film-button", () => openFilm(story)));
+    ways.append(button("Watch it as a film", "go", () => openFilm(story)), listenButton(story.turns.flatMap(t => t.clips), `Hear ${elder} tell it`));
+    ways.lastChild.classList.add("quiet");
     last.append(ways);
     const full = make("details");
     full.append(make("summary", "Everything that was said"));

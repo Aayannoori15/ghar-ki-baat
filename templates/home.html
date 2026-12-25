@@ -2,55 +2,62 @@
 {% import "_house.html" as home %}
 {% macro choices(chosen) %}{% for code, names in languages.items() %}<option value="{{ code }}"{% if code == chosen %} selected{% endif %}>{{ names[0] }}{% if names[0] != names[1] %} ({{ names[1] }}){% endif %}</option>{% endfor %}{% endmacro %}
 {% block body %}
-<header class="sky" id="sky">
-  <div class="masthead">
-    <h1 class="names" aria-label="Ghar Ki Baat">{% for code, name in names.items() %}<span lang="{{ code }}">{{ name }}</span>{% endfor %}</h1>
-    <div>
-      <p>Your grandparents' house is full of stories. Most calls end before you hear one.</p>
-      <p>Ghar Ki Baat asks for the stories in their language, brings them to you in yours, and gives you something to call home about. It works for parents, cousins and old friends too.</p>
-      <a class="go" href="#start">Open the house</a>
+<header class="opening" id="opening">
+  <div class="stage sky" id="sky">
+    <div class="scene" id="scene">
+      <div class="sign" id="sign"><h1 class="nameblock" id="nameblock" aria-label="Ghar Ki Baat">{% for code, name in names.items() %}<span lang="{{ code }}">{{ name }}</span>{% endfor %}</h1></div>
+      {{ home.house(["kitchen", "wall", "phone"]) }}
+      <div class="ground"></div>
+    </div>
+    <div class="welcome" id="welcome">
+      <p class="headline">Call home with something to talk about.</p>
+      <p>Dadi tells a story in her own language, just by talking. You get it in yours, as a letter and an animated film in her voice.</p>
+      <div class="row" id="ways"><a class="go" href="#start">Open a house for someone you love</a><a class="plain" href="#films">See how it works</a></div>
     </div>
   </div>
-  {{ home.house(["kitchen", "wall", "phone"]) }}
-  <div class="ground"></div>
 </header>
 <main>
-  <p class="guide" id="guide" aria-live="polite">Tap a room to turn its light on.</p>
+  <p class="guide" id="guide" aria-live="polite">Every room holds a part of their life. Tap one to turn its light on.</p>
   <nav class="mine" id="mine" aria-label="Your houses" hidden><h2>Your houses</h2><ul id="houses"></ul></nav>
 
-  <section class="page two">
-    <div>
-      <h2>They only need one button</h2>
-      <p>You send a link. They tap the phone, hear a question in their own language, and talk for as long as two minutes. Nothing to install, type or remember.</p>
-      <p>If they mention Savitri, the next question is about Savitri.</p>
-    </div>
-    <div class="handset" aria-hidden="true">
-      <p lang="hi">सावित्री आपके साथ कौन से खेल खेलती थी?</p>
-      <svg viewBox="0 0 400 400"><circle fill="#fff" cx="200" cy="200" r="198"/>{% for x, y in [(275,70),(330,125),(350,200),(330,275),(275,330),(200,350),(125,330),(70,275),(50,200),(70,125)] %}<circle cx="{{ x }}" cy="{{ y }}" r="29" fill="{{ '#ffd23f' if loop.index < 5 else '#7c0d15' }}" stroke="#7c0d15" stroke-width="3"/>{% endfor %}<circle fill="#1b2a72" cx="200" cy="200" r="98"/><text x="200" y="215" text-anchor="middle" fill="#fff" font-size="40" font-weight="700">हो गया</text></svg>
+  <section class="cinema" id="films">
+    <div class="wide">
+      <h2>Their story becomes a film, told in their own voice</h2>
+      <p>They talk. The app draws what they describe, scene by scene, and writes it out in your language. Save it and send it to the whole family.</p>
+      <canvas id="sample" width="1280" height="720" role="img" aria-label="A sample animated film: Savitri climbs a mango tree behind the school, stays there until evening, is brought home in the rain, and eats kheer in the kitchen."></canvas>
+      <div class="row"><button class="plain" id="sample-pause" type="button">Pause</button><span>An example story we made up. In yours, you'll hear the real person.</span></div>
     </div>
   </section>
 
-  <section class="page">
-    <h2 class="between">You get a letter back</h2>
-    <p class="sample">This is an example we wrote. Yours will come from a real conversation.</p>
-    <article class="letter">
-      <div class="flap"><h3>The mango tree behind the school</h3></div>
-      <div class="sheet story">
-        <p>There was one mango tree behind our school, and the watchman guarded it as if it were his own daughter. Savitri and I would wait until he went for his tea.</p>
-        <p>She climbed, because she was lighter. I stood below with my dupatta open to catch them. One day he came back early, and Savitri stayed up in that tree until evening.</p>
-      </div>
-      <div class="sheet">
-        <p class="quote" lang="hi">“सावित्री शाम तक पेड़ पर ही बैठी रही।”</p>
-        <p class="meaning">Savitri stayed up in the tree until evening.</p>
-      </div>
-      <div class="call">
-        <h4>Ask Dadi when you call</h4>
-        <p>What happened when Savitri finally climbed down?</p>
-      </div>
-    </article>
+  <section class="wide steps-part">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>
+        <svg viewBox="18 0 240 150" aria-hidden="true"><path fill="#fff" d="M30 26h150a12 12 0 0 1 12 12v58a12 12 0 0 1-12 12H76l-26 24v-24H30a12 12 0 0 1-12-12V38a12 12 0 0 1 12-12z"/><path fill="none" stroke="#1b2a72" stroke-width="7" stroke-linecap="round" d="M42 52h112M42 74h72"/><circle cx="196" cy="112" r="28" fill="#a5161f"/><path fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M185 112h22M198 102l10 10-10 10"/></svg>
+        <h3>You send one link</h3><p>On WhatsApp. They don't install anything or sign in.</p>
+      </li>
+      <li>
+        <svg viewBox="60 0 240 150" aria-hidden="true"><rect x="60" y="4" width="120" height="142" rx="16" fill="#a5161f"/><circle cx="120" cy="75" r="52" fill="#fff"/>{% for x, y in [(139,43),(153,57),(158,75),(153,94),(139,107),(120,113),(101,107),(87,94),(82,75),(87,57)] %}<circle cx="{{ x }}" cy="{{ y }}" r="7.5" fill="{{ '#e9ac00' if loop.index < 5 else '#7c0d15' }}"/>{% endfor %}<circle cx="120" cy="75" r="24" fill="#1b2a72"/></svg>
+        <h3>They press one button and talk</h3><p>They hear a question in their language and answer it. If they mention Savitri, the next question is about Savitri.</p>
+      </li>
+      <li>
+        <svg viewBox="34 0 240 150" aria-hidden="true"><path fill="#fff" d="M34 40h120v88H34z"/><path fill="#97bfd2" d="M34 40h120l-60 46z"/><path fill="none" stroke="#1b2a72" stroke-width="5" stroke-linecap="round" d="M52 104h84M52 116h52"/><rect x="128" y="18" width="92" height="62" rx="6" fill="#1b2a72"/><path fill="#ffd23f" d="M164 34l24 15-24 15z"/></svg>
+        <h3>You get their story, and a reason to call</h3><p>A letter and a film in your language, with one thing to ask next time.</p>
+      </li>
+    </ol>
   </section>
 
-  <section class="page two flip">
+  <section class="red-band">
+    <div class="wide ready">
+      <div>
+        <h2>Never wonder what to say again</h2>
+        <p>Before you call, you get things to ask and one line to say in their language, with audio so you can practise. The phone room's light goes out if a week passes without a call.</p>
+      </div>
+      <div class="example-line"><p class="quote" lang="hi">दादी, सावित्री की कहानी सुनकर बहुत हँसी आई!</p><p>Dadi, Saavitri ki kahaani sunkar bahut hansi aayi!</p><p>Dadi, Savitri's story really made me laugh!</p></div>
+    </div>
+  </section>
+
+  <section class="wide two flip">
     <div class="diary" aria-hidden="true">
       <p><b>8:40 am</b> Missed the bus, ran in the rain</p>
       <p><b>1:15 pm</b> Rajma chawal in the canteen</p>
@@ -58,17 +65,8 @@
       <p class="quote" lang="hi">दादी, आज सुबह बस छूट गई और मैं बारिश में भागा…</p>
     </div>
     <div>
-      <h2>Send your whole day in one go</h2>
-      <p>Note small things as they happen, by typing or speaking. When you're ready, they become one short story of your day, spoken to them in their language.</p>
-      <p>They can do the same. Their day reaches you in yours.</p>
-    </div>
-  </section>
-
-  <section class="red-band">
-    <div class="page">
-      <h2>Then you pick up the phone</h2>
-      <p>The app never calls for you. It gets you ready: what to ask, and one line to say in their language. The light in the phone room goes out if a week passes without a call.</p>
-      <div class="example-line"><p class="quote" lang="hi">दादी, सावित्री की कहानी सुनकर बहुत हँसी आई!</p><p>Dadi, Saavitri ki kahaani sunkar bahut hansi aayi!</p><p>Dadi, Savitri's story really made me laugh!</p></div>
+      <h2>Tell them about your whole day in one go</h2>
+      <p>Note small things as they happen, by typing or speaking. One tap turns them into a short story, spoken to them in their language. They can send you their day too.</p>
     </div>
   </section>
 
@@ -121,35 +119,6 @@
   </section>
 </main>
 <script src="{{ url_for('static', filename='house.js') }}"></script>
-<script>
-const about = {
-  kitchen:"Kitchen. When a dish gets explained, it becomes a recipe card with the measures as they were said.",
-  wall:"Family wall. Everyone mentioned in a story gets a frame here, and you say who they are.",
-  cupboard:"Cupboard. Old photos to ask about, and old letters the app can read for you.",
-  courtyard:"Courtyard. Childhood, school, games and festivals live here.",
-  phone:"Phone. What to ask on your next call, and a line to say in their language.",
-  door:"Front door. Leaving home, first jobs and long journeys.",
-};
-{
-  const list = document.getElementById("houses");
-  myHouses().forEach(({ key, name }) => {
-    const item = document.createElement("li"), link = document.createElement("a"), forget = document.createElement("button");
-    link.className = "go"; link.href = `/book/${encodeURIComponent(key)}`; link.textContent = `${name}'s house`;
-    forget.className = "plain"; forget.type = "button"; forget.textContent = "Take off this device";
-    forget.onclick = () => { saveHouses(myHouses().filter(h => h.key !== key)); item.remove(); };
-    item.append(link, forget); list.append(item);
-  });
-  document.getElementById("mine").hidden = !list.children.length;
-}
-{
-  // Say back, in one sentence, what the choices mean.
-  const form = document.getElementById("open-form"), chosen = name => form.elements[name].selectedOptions[0].text.replace(/^.*\((.*)\)$/, "$1");
-  const say = () => {
-    const them = form.elements.elder.value.trim() || "They", you = form.elements.asker.value.trim();
-    document.getElementById("summary").textContent = `${them} will hear questions in ${chosen("elder_lang")} and answer by talking. ${you ? `${you}, you` : "You"} will read the stories in ${chosen("asker_lang")}.`;
-  };
-  form.addEventListener("input", say); say();
-}
-onRoom(id => { document.querySelector(`.room.${id}`).classList.toggle("lit"); document.getElementById("guide").textContent = about[id]; });
-</script>
+<script src="{{ url_for('static', filename='film.js') }}"></script>
+<script src="{{ url_for('static', filename='home.js') }}"></script>
 {% endblock %}
