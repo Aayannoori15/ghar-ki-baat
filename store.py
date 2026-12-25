@@ -75,8 +75,10 @@ class Database:
 @contextmanager
 def database():
     """Open a connection; commit if the block succeeds, roll back if it fails."""
-    url = os.environ.get("DATABASE_URL")
+    url = os.environ.get("DATABASE_URL", "").strip().strip("\"'")
     if url:
+        if not url.startswith(("postgresql://", "postgres://")):  # never print the value: it holds a password
+            raise SystemExit("DATABASE_URL must be the whole address, starting with postgresql://")
         import psycopg
         from psycopg.rows import dict_row
         connection = psycopg.connect(url, row_factory=dict_row, connect_timeout=15, prepare_threshold=None)
