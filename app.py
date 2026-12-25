@@ -12,6 +12,7 @@ import httpx
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request, send_file, url_for
 from sarvamai.core.api_error import ApiError
 
+import film
 import sarvam
 from content import (CALL_STARTERS, DAY_SAVED, DAY_SENT, GREETING, INVITE, LANGUAGES, NAMES, PHOTO_QUESTION,
                      RELATIONS, ROOM_OF, ROOM_QUESTIONS, ROOMS, THANKS, WORDS, questions_in_turn)
@@ -681,6 +682,27 @@ def line(key, story_id):
     return jsonify(made)
 
 
+@app.post("/api/book/<key>/film/<story_id>")
+def make_film(key, story_id):
+    """The storyboard for a story. Directed once, then reused, unless a new version is asked for."""
+    family = find_family(key, "book")
+    name = f"{family['id']} film {story_id}"
+    with database() as db:
+        saved = db.one("SELECT line FROM spoken_lines WHERE id=?", name)
+        story = db.one("SELECT * FROM stories WHERE id=? AND family_id=? AND status='done'", story_id, family["id"])
+        turns = db.all("SELECT * FROM turns WHERE story_id=? ORDER BY created", story_id)
+    if not story:
+        abort(404)
+    if saved and not request.form.get("again"):
+        return jsonify(json.loads(saved["line"]))
+    spend(family)
+    made = {"scenes": film.direct(family, turns, bool(story["tender"]))}
+    with database() as db:
+        db.run("DELETE FROM spoken_lines WHERE id=?", name)
+        db.add("spoken_lines", id=name, family_id=family["id"], line=json.dumps(made, ensure_ascii=False))
+    return jsonify(made)
+
+
 @app.post("/api/book/<key>/call")
 def log_call(key):
     family = find_family(key, "book")
@@ -748,7 +770,8 @@ def delete(key, story_id):
                     "SELECT id FROM stories WHERE photo_id=? AND id<>?", story["photo_id"], story_id)):
                 db.run("DELETE FROM photos WHERE id=?", story["photo_id"])
             db.run("DELETE FROM people WHERE story_id=?", story_id)
-            db.run("DELETE FROM spoken_lines WHERE id=?", f"{family['id']} {story_id}")
+            db.run("DELETE FROM spoken_lines WHERE id IN (?, ?)", f"{family['id']} {story_id}",
+                   f"{family['id']} film {story_id}")
             db.run("DELETE FROM clips WHERE turn_id IN (SELECT id FROM turns WHERE story_id=?)", story_id)
             db.run("DELETE FROM turns WHERE story_id=?", story_id)
             db.run("DELETE FROM stories WHERE id=?", story_id)

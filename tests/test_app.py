@@ -126,7 +126,7 @@ CALL: How did Savitri get down?"""
 
 
 def test_letter_is_read_from_the_reply(monkeypatch):
-    monkeypatch.setattr(sarvam, "_ask_model", lambda *args, **options: REPLY)
+    monkeypatch.setattr(sarvam, "ask_model", lambda *args, **options: REPLY)
     monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: f"English: {text}")
     letter = sarvam.write_letter(FAMILY, TURNS)
     assert letter["title"] == "The mango tree" and letter["story"].count("\n\n") == 1
@@ -136,7 +136,7 @@ def test_letter_is_read_from_the_reply(monkeypatch):
 
 
 def test_there_is_always_a_letter(monkeypatch):
-    monkeypatch.setattr(sarvam, "_ask_model", lambda *args, **options: "")
+    monkeypatch.setattr(sarvam, "ask_model", lambda *args, **options: "")
     monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: "In English")
     letter = sarvam.write_letter(FAMILY, TURNS)
     assert letter["story"] == "In English" and letter["title"] and letter["ask_next"] and letter["quote"]
@@ -296,3 +296,32 @@ def test_database_address_forms(monkeypatch):
     assert "secretpw" not in str(error.value)
     monkeypatch.setenv("PGHOST", "host")
     assert store.address("secretpw") == {"password": "secretpw"}
+
+
+PLAN = """SCENE | 1 | school | day | clear | girl Savitri climb; girl Me stand; robot X fly | mango tree; spaceship | A tree.
+nonsense
+SCENE | 2-9 | moon | midnight | snow | none | none | She stayed."""
+
+
+def test_film_covers_everything_and_shows_only_what_can_be_drawn(monkeypatch):
+    import film
+    monkeypatch.setattr(sarvam, "ask_model", lambda *args, **options: PLAN)
+    monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: f"English: {text}")
+    turns = [{"heard": "एक पेड़ था। सावित्री चढ़ी। वह बैठी रही।"}, {"heard": "फिर शाम हुई।"}]
+    scenes = film.direct(FAMILY, turns)
+    assert [(s["turn"], s["place"], s["time"]) for s in scenes] == [(0, "school", "day"), (0, "village", "day"),
+                                                                   (1, "village", "day")]
+    assert [p["name"] for p in scenes[0]["people"]] == ["Savitri", "Me"] and scenes[0]["things"] == ["mango tree"]
+    assert scenes[0]["start"] == 0 and scenes[1]["end"] == 1 and scenes[0]["end"] == scenes[1]["start"]
+    assert scenes[2]["caption"] == "English: फिर शाम हुई।"
+
+
+def test_there_is_a_film_even_without_the_director(monkeypatch):
+    import film
+
+    def offline(*args, **options):
+        raise httpx.ConnectError("offline")
+    monkeypatch.setattr(sarvam, "ask_model", offline)
+    monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: "Caption")
+    scenes = film.direct(FAMILY, [{"heard": "एक पेड़ था। सावित्री चढ़ी।"}])
+    assert len(scenes) == 1 and scenes[0]["caption"] == "Caption" and scenes[0]["end"] == 1
