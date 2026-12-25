@@ -20,8 +20,15 @@ Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 | Phone | Gets you ready to call: a line to say in their language with audio, three things to ask, and a weekly calendar reminder. Its light goes out if a week passes without a call |
 | Kitchen | Food stories. A dish that gets explained becomes a recipe card, with measures as they were said |
 | Family wall | Everyone mentioned in a story gets a frame. You correct who they are |
-| Cupboard | Send an old photo. They see it on their screen and tell you about that day |
+| Cupboard | Send an old photo to ask about, or photograph an old letter and have it read and translated |
 | Courtyard, front door | Childhood and festivals; leaving home, work and journeys |
+
+## Every day
+
+- **Your day:** note small things by typing or speaking. When you're ready, they become one short story, spoken to them in their language. You check it before it goes.
+- **Their day:** they do the same by voice, and it reaches you in yours, with their own recording.
+- **Ask more about this:** picks a finished story up where it was left. The app remembers earlier visits.
+- **Anyone you love:** grandparents, parents, relatives, cousins and friends each get their own house and suitable questions.
 
 The app never makes the call or speaks for you. It gives you something to say.
 
@@ -34,6 +41,10 @@ The app never makes the call or speaks for you. It gives you something to say.
 | Sarvam 105B (`sarvam-105b`) | Writes the letter, finds the people, recipe and room in it |
 | Mayura (`mayura:v1`) | Translates greetings, replies and quotes, and spells out how a line sounds |
 | Bulbul (`bulbul:v3`) | Speaks to the grandparent, and helps the grandchild practise their line |
+| Prism (`sarvam-prism`) | Notices a painful memory or a wish to stop, so the app doesn't press |
+| Document AI | Reads old letters and handwritten recipes |
+| Dictate | Writes down spoken diary and call notes |
+| Token Factory (`gemma4`) | Looks at an old photo and suggests a question about it |
 
 Languages: Hindi, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu.
 
@@ -61,10 +72,10 @@ Tests: `.venv/bin/pip install pytest`, then `SARVAM_API_KEY=test .venv/bin/pytho
 |---|---|---|
 | `SARVAM_API_KEY` | Yes | Your Sarvam key |
 | `DATABASE_URL` | Yes, when hosted | Postgres address. Without it, letters go in a local file that many hosts erase on restart |
-| `FAMILY_DAILY_LIMIT`, `TOTAL_DAILY_LIMIT` | No | Paid actions per day (60 and 250) |
+| `FAMILY_DAILY_LIMIT`, `TOTAL_DAILY_LIMIT` | No | Paid actions per day (80 and 250) |
 
 ## Privacy
 
-The grandparent is told their voice will be saved before the first question. Letters and recordings can only be opened with the family's private link, and deleting a letter deletes its recordings and photo. The phone number you enter stays in your browser. Audio and text are sent to Sarvam for processing.
+The grandparent is told their voice will be saved before the first question. Letters and recordings can only be opened with the family's private link, and deleting a letter deletes its recordings and photo. The phone number you enter stays in your browser. If a talking link is shared by mistake, you can switch it off and make a new one. Old photos are sent to a model on Sarvam's Token Factory only when you ask for a suggested question. Audio and text are sent to Sarvam for processing.
 
 See [docs/design.md](docs/design.md) for the thinking behind it. Fonts are Rozha One and Mukta, under the SIL Open Font License.

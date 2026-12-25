@@ -34,7 +34,16 @@ phone room is the only light that can go out, and why the app never calls or spe
 - Any letter can be deleted, along with its recordings.
 - Daily limits stop a leaked link from using up the credits.
 
+- Nothing the asker writes is sent until they have heard it.
+- If someone wants to stop, the app stops. If a memory hurts, it offers a way out instead of another question.
+
+## Not used, on purpose
+
+Voice cloning could read a grandchild's day in their real voice, or a grandparent's letters in theirs. That needs clear
+consent from the person and care about what happens after a death, so it is left out rather than rushed.
+
 ## Sarvam products
 
 Saaras hears the answer, Sarvam 105B words the questions, asks the follow-ups and writes the letter,
-Mayura translates replies and quotes, Bulbul speaks to the grandparent.
+Mayura translates replies and quotes, Bulbul speaks to the grandparent. Prism notices painful memories, Document AI reads old
+letters, Dictate writes down spoken notes, and a Token Factory vision model suggests questions about old photos.

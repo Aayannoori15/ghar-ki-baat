@@ -20,18 +20,19 @@ LETTER = {"title": "T", "story": "S", "quote": "", "quote_meaning": "", "ask_nex
 @pytest.fixture
 def family(monkeypatch):
     monkeypatch.setattr(sarvam, "hear", lambda clips, language: "we had a mango tree")
-    monkeypatch.setattr(sarvam, "translate", lambda text, source, target: text)
+    monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: text)
     monkeypatch.setattr(sarvam, "phrase_question", lambda family, question, source: question)
-    monkeypatch.setattr(sarvam, "speak", lambda text, language: "")
-    monkeypatch.setattr(sarvam, "follow_up", lambda family, turns: f"follow up {len(turns)}?")
+    monkeypatch.setattr(sarvam, "speak", lambda text, language, gender=None: f"{gender}:{text}")
+    monkeypatch.setattr(sarvam, "follow_up", lambda family, turns, *rest: f"follow up {len(turns)}?")
+    monkeypatch.setattr(sarvam, "notice", lambda heard: {"tender": False, "stop": False})
     monkeypatch.setattr(sarvam, "write_letter", lambda family, turns: LETTER)
     monkeypatch.setattr(web, "TOTAL_LIMIT", 10**9)
     return start()
 
 
-def start():
+def start(**extra):
     browser = web.app.test_client()
-    page = browser.post("/families", data={"asker": "Aayan", "elder": "Dadi", "asker_lang": "en-IN", "elder_lang": "hi-IN"})
+    page = browser.post("/families", data={"asker": "Aayan", "elder": "Dadi", "asker_lang": "en-IN", "elder_lang": "hi-IN", **extra})
     book = page.location.rsplit("/", 1)[1]
     return browser, book, web.find_family(book, "book")["sit_key"]
 
@@ -126,7 +127,7 @@ CALL: How did Savitri get down?"""
 
 def test_letter_is_read_from_the_reply(monkeypatch):
     monkeypatch.setattr(sarvam, "_ask_model", lambda *args, **options: REPLY)
-    monkeypatch.setattr(sarvam, "translate", lambda text, source, target: f"English: {text}")
+    monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: f"English: {text}")
     letter = sarvam.write_letter(FAMILY, TURNS)
     assert letter["title"] == "The mango tree" and letter["story"].count("\n\n") == 1
     assert letter["quote"] == "सावित्री शाम तक पेड़ पर ही बैठी रही।"
@@ -136,7 +137,7 @@ def test_letter_is_read_from_the_reply(monkeypatch):
 
 def test_there_is_always_a_letter(monkeypatch):
     monkeypatch.setattr(sarvam, "_ask_model", lambda *args, **options: "")
-    monkeypatch.setattr(sarvam, "translate", lambda text, source, target: "In English")
+    monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: "In English")
     letter = sarvam.write_letter(FAMILY, TURNS)
     assert letter["story"] == "In English" and letter["title"] and letter["ask_next"] and letter["quote"]
 
@@ -191,3 +192,95 @@ def test_recipe_and_room_are_read():
     assert letter["recipe"] == {"dish": "Kheer", "ingredients": ["milk", "one fist of rice"], "steps": ["boil", "stir"]}
     assert letter["room"] == "kitchen"
     assert sarvam._read_letter(REPLY + "\nRECIPE: none\nROOM: garden")["recipe"] is None
+
+
+def test_my_day_is_checked_then_heard(family, monkeypatch):
+    browser, _, _ = family
+    browser, book, sit = start(asker_gender="Male")
+    monkeypatch.setattr(sarvam, "narrate_day", lambda family, side, notes: f"{side}: " + ", ".join(m["words"] for m in notes))
+    for words in ("missed the bus", "won the match"):
+        browser.post(f"/api/book/{book}/moment", data={"words": words, "at": "8:40 am"})
+    draft = browser.post(f"/api/book/{book}/day").json
+    assert draft["words"] == "asker: missed the bus, won the match"
+    assert browser.get(f"/api/book/{book}").json["unplayed"] == 0  # nothing is sent before it is approved
+    assert browser.post(f"/api/book/{book}/day/{draft['id']}/send").status_code == 200
+    assert browser.post(f"/api/book/{book}/day/{draft['id']}/send").status_code == 409
+    house = browser.get(f"/api/book/{book}").json
+    assert house["moments"] == [] and house["unplayed"] == 1
+    heard = browser.post(f"/api/sit/{sit}/begin").json
+    assert heard["before"][-1] == "Male:asker: missed the bus, won the match"
+    assert browser.post(f"/api/sit/{sit}/begin").json["before"] == []
+
+
+def test_their_day_stays_private_until_sent(family, monkeypatch):
+    browser, book, sit = family
+    monkeypatch.setattr(sarvam, "narrate_day", lambda family, side, notes: "I watered the tulsi")
+    assert browser.post(f"/api/sit/{sit}/day").status_code == 422
+    browser.post(f"/api/sit/{sit}/moment", data={"audio": (io.BytesIO(b"tulsi"), "a", "audio/webm")})
+    house = browser.get(f"/api/book/{book}").json
+    assert house["days"] == [] and house["moments"] == []
+    browser.post(f"/api/sit/{sit}/day")
+    day = browser.get(f"/api/book/{book}").json["days"][0]
+    assert day["words"] == "I watered the tulsi" and browser.get(day["clips"][0]).data == b"tulsi"
+    browser.post(f"/api/book/{book}/day/{day['id']}/delete")
+    assert browser.get(day["clips"][0]).status_code == 404
+
+
+def test_a_story_can_be_picked_up_again(family, monkeypatch):
+    browser, book, sit = family
+    story = browser.post(f"/api/sit/{sit}/begin").json["story"]
+    answer(browser, sit, story)
+    browser.post(f"/api/sit/{sit}/finish", data={"story": story})
+    browser.post(f"/api/sit/{sit}/letter/{story}")
+    seen = []
+    monkeypatch.setattr(sarvam, "follow_up", lambda family, turns, earlier=(), *rest: seen.append(len(earlier)) or "And then?")
+    assert browser.post(f"/api/book/{book}/more/{story}").json == {"question": "And then?"}
+    assert browser.post(f"/api/book/{book}/more/{story}").status_code == 422
+    again = browser.post(f"/api/sit/{sit}/begin").json
+    assert again["question"] == "And then?"
+    answer(browser, sit, again["story"])
+    assert seen == [1, 1]  # the earlier answer was remembered both times
+    assert browser.get(f"/api/book/{book}").json["stories"][0]["parent"] == story
+
+
+def test_stopping_and_painful_memories_are_respected(family, monkeypatch):
+    browser, book, sit = family
+    story = browser.post(f"/api/sit/{sit}/begin").json["story"]
+    monkeypatch.setattr(sarvam, "notice", lambda heard: {"tender": True, "stop": True})
+    assert answer(browser, sit, story).json["done"] is True
+    assert browser.get(f"/api/book/{book}").json["stories"][0]["tender"] is True
+
+
+def test_prism_being_down_changes_nothing(monkeypatch):
+    def broken():
+        raise httpx.ConnectError("offline")
+    monkeypatch.setattr(sarvam, "client", broken)
+    assert sarvam.notice("anything") == {"tender": False, "stop": False}
+
+
+def test_old_letter_is_read_once_ready(family, monkeypatch):
+    browser, book, sit = family
+    words = iter([None, "प्रिय बेटी"])
+    monkeypatch.setattr(sarvam, "start_reading", lambda image, language: "job")
+    monkeypatch.setattr(sarvam, "finish_reading", lambda job: next(words))
+    browser.post(f"/api/book/{book}/paper", data={"photo": (io.BytesIO(b"\xff\xd8\xffpage"), "p.jpg")})
+    paper = browser.get(f"/api/book/{book}").json["papers"][0]
+    assert browser.post(f"/api/book/{book}/paper/{paper['id']}").json == {"ok": False}
+    assert browser.post(f"/api/book/{book}/paper/{paper['id']}").json == {"ok": True}
+    assert browser.get(f"/api/book/{book}").json["papers"][0]["words"] == "प्रिय बेटी"
+    browser.post(f"/api/book/{book}/paper/{paper['id']}/ask", data={"question": "Who wrote this?"})
+    browser.post(f"/api/book/{book}/paper/{paper['id']}/delete")
+    assert browser.get(browser.post(f"/api/sit/{sit}/begin").json["photo"]).status_code == 200
+
+
+def test_new_link_switches_off_the_old_one(family):
+    browser, book, sit = family
+    link = browser.post(f"/api/book/{book}/new-link").json["link"]
+    assert browser.get(f"/sit/{sit}").status_code == 404
+    assert browser.get(link).status_code == 200
+
+
+def test_questions_suit_the_relation(family):
+    browser, book, sit = start(relation="friend")
+    assert browser.post(f"/api/sit/{sit}/begin").json["question"] == "What do you cook when you miss home?"
+    assert b"your wedding day" not in browser.get(f"/book/{book}").data
