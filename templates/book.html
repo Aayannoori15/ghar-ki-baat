@@ -3,12 +3,13 @@
 {% import "_things.html" as things_to_do %}
 {% block title %}{{ family.elder }}'s house{% endblock %}
 {% block body %}
-<header class="sky" id="sky">
+{% if example %}<p class="example-bar">An example house. A computer voice stands in for Dadi here. <a href="/start/">Open your own</a></p>
+{% endif %}<header class="sky" id="sky">
   <div class="nameplate"><a href="/" lang="{{ family.elder_lang }}">{{ name }}</a><h1>{{ family.elder }}'s house</h1><button class="plain" id="home" type="button" hidden>Back to the house</button><p id="lights"></p><button class="plain" id="tour" type="button">Show me around</button></div>
   {{ home.house() }}
   <div class="ground"></div>
 </header>
-<main id="book" data-key="{{ request.view_args.key }}" data-elder="{{ family.elder }}" data-link="{{ sit_link }}" data-language="{{ language }}" data-invite="{{ invite }}" data-mine="{{ family.asker_lang }}">
+<main id="book" data-key="{{ key }}" data-elder="{{ family.elder }}" data-link="{{ sit_link }}" data-language="{{ language }}" data-invite="{{ invite }}" data-mine="{{ family.asker_lang }}"{% if example %} data-example="yes"{% endif %}>
   <section class="page menu" id="menu">
     <h2>What would you like to do?</h2>
     {{ things_to_do.list(things) }}
@@ -26,7 +27,12 @@
     </div>
   </section>
   <section class="page panel" id="panel" tabindex="-1" aria-live="off"></section>
-  <p class="keep">Save this page. It's private, and it's the only way back into the house from another device. <a href="/start/">Do something with someone else</a></p>
+{% if not example %}
+  <div class="keep">
+    <p>This page is private, and it's the only way back into the house from another device.</p>
+    <div class="row"><a id="keep-link" target="_blank" rel="noopener" href="#">Send this page to yourself</a><a href="/start/">Do something with someone else</a><a href="{{ front }}/privacy/">Privacy</a><button class="plain" id="delete-house" type="button">Delete this house</button></div>
+  </div>
+{% endif %}
 </main>
 <dialog class="offer" id="offer" aria-labelledby="offer-title">
   <h2 id="offer-title">Welcome to {{ family.elder }}'s house</h2>

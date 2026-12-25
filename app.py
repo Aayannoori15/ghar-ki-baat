@@ -15,8 +15,9 @@ from sarvamai.core.api_error import ApiError
 
 import film
 import sarvam
-from content import (CALL_STARTERS, DAY_SAVED, DAY_SENT, GREETING, INVITE, LANGUAGES, NAMES, PHOTO_QUESTION,
-                     RECIPE_ASK, RECIPE_CHOICE, RECIPE_QUESTION, RELATIONS, ROOM_OF, ROOM_QUESTIONS, ROOMS, THANKS, THINGS, WORDS, questions_in_turn)
+from content import (DAY_SAVED, DAY_SENT, EXAMPLE, GREETING, INVITE, LANGUAGES, NAMES, PHOTO_QUESTION, RECIPE_ASK,
+                     RECIPE_CHOICE, RECIPE_QUESTION, RELATIONS, ROOM_OF, ROOMS, THANKS, THINGS, WORDS, house_words,
+                     questions_in_turn)
 from store import create_tables, database, read_letter
 
 sarvam.load_env()
@@ -27,6 +28,7 @@ create_tables()
 ANSWERS_PER_STORY = 3
 ANSWERS_PER_RECIPE = 5  # amounts, order and heat take a few more questions
 CLIPS_PER_ANSWER = 5
+NEW_HOUSES_LIMIT = 300  # a day, so a script can't fill the database
 FAMILY_LIMIT = int(os.environ.get("FAMILY_DAILY_LIMIT", 80))
 # The always-on front pages (see build_site.py). Without it, this app serves everything itself.
 FRONTEND = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")
@@ -68,7 +70,31 @@ def show_network_error(error):
 @app.errorhandler(psycopg.Error)
 def on_database_error(error):
     app.logger.error("Database unavailable: %s", type(error).__name__)
+    if wants_page():
+        return render_template("oops.html", front=FRONTEND, title="The house is still waking up",
+                               words="Please open the page again in a minute."), 503
     return jsonify(error="The house is still waking up. Please try again in a moment."), 503
+
+
+def wants_page():
+    return request.method == "GET" and not request.path.startswith(("/api/", "/static/", "/awake"))
+
+
+@app.errorhandler(404)
+def show_missing(_):
+    if wants_page():
+        return render_template("oops.html", front=FRONTEND, title="This house isn't here",
+                               words="The link may be old, or the house may have been deleted. Ask whoever sent it for "
+                                     "a new one."), 404
+    return jsonify(error="That isn't here any more."), 404
+
+
+@app.errorhandler(500)
+def show_broken(_):
+    if wants_page():
+        return render_template("oops.html", front=FRONTEND, title="Something went wrong",
+                               words="Nothing you saved is lost. Please open the page again in a minute."), 500
+    return jsonify(error="Something went wrong. Please try again."), 500
 
 
 @app.errorhandler(413)
@@ -138,6 +164,9 @@ def start_family():
     relation = form.get("relation") if form.get("relation") in RELATIONS else "grandparent"
     genders = {side: form.get(side) if form.get(side) in sarvam.VOICES else "Female"
                for side in ("asker_gender", "elder_gender")}
+    with database() as db:
+        if db.count_use("new houses") > NEW_HOUSES_LIMIT:
+            raise Problem("Too many houses were opened today. Please come back tomorrow.", 429)
     invite = INVITE.format(elder=elder, asker=asker)
     try:
         invite = sarvam.translate(invite, "en-IN", form["elder_lang"])
@@ -164,13 +193,22 @@ def group_of(family):
 @app.get("/book/<key>")
 def book(key):
     family = find_family(key, "book")
-    return render_template("book.html", family=family, name=NAMES[family["elder_lang"]], rooms=ROOMS, things=THINGS,
-                           questions=ROOM_QUESTIONS[group_of(family)],
-                           invite=family["invite"] or INVITE.format(**family),
-                           photo_question=PHOTO_QUESTION, call_starters=CALL_STARTERS,
-                           language=LANGUAGES[family["elder_lang"]][1],
-                           languages={code: names[1] for code, names in LANGUAGES.items()},
-                           sit_link=talking_link(family["sit_key"], family["elder_lang"]))
+    return render_template("book.html", family=family, key=key, invite=family["invite"] or INVITE.format(**family),
+                           sit_link=talking_link(family["sit_key"], family["elder_lang"]), **house_words(family))
+
+
+@app.get("/example/")
+def example():
+    if FRONTEND:
+        return redirect(FRONTEND + "/example/")
+    return render_template("book.html", family=EXAMPLE, example=True, **house_words(EXAMPLE))
+
+
+@app.get("/privacy/")
+def privacy():
+    if FRONTEND:
+        return redirect(FRONTEND + "/privacy/")
+    return render_template("privacy.html")
 
 
 @app.get("/sit/<key>")
@@ -688,6 +726,21 @@ def delete_day(key, day_id):
             db.run("DELETE FROM moments WHERE day_id=?", day_id)
             db.run("DELETE FROM days WHERE id=?", day_id)
             db.run("DELETE FROM spoken_lines WHERE id=?", f"{family['id']} {day_id}")
+    return jsonify(ok=True)
+
+
+@app.post("/api/book/<key>/delete-house")
+def delete_house(key):
+    """Remove the family and everything they ever saved."""
+    family = find_family(key, "book")
+    with database() as db:
+        for owner in ("stories", "moments"):
+            told = "turns.id FROM turns JOIN stories ON stories.id=turns.story_id" if owner == "stories" else "id FROM moments"
+            db.run(f"DELETE FROM clips WHERE turn_id IN (SELECT {told} WHERE family_id=?)", family["id"])
+        db.run("DELETE FROM turns WHERE story_id IN (SELECT id FROM stories WHERE family_id=?)", family["id"])
+        for table in ("stories", "moments", "messages", "people", "calls", "spoken_lines", "photos", "days", "papers"):
+            db.run(f"DELETE FROM {table} WHERE family_id=?", family["id"])
+        db.run("DELETE FROM families WHERE id=?", family["id"])
     return jsonify(ok=True)
 
 

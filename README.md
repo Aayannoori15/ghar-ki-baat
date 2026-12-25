@@ -3,6 +3,8 @@
 **Your grandparents' house is full of stories. Most calls end before you hear one. Ghar Ki Baat asks for the stories in their language, brings them to you in yours, and gives you something to call home about.**
 
 Live: https://gharkibaat.onrender.com
+
+Look around a finished house, no setup needed: https://gharkibaat.onrender.com/example/
 Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
 ## How it works
@@ -88,6 +90,6 @@ The front page and the "door" that links go through can live on a free static si
 
 ## Privacy
 
-The grandparent is told their voice will be saved before the first question. Letters and recordings can only be opened with the family's private link, and deleting a letter deletes its recordings and photo. The phone number you enter stays in your browser. If a talking link is shared by mistake, you can switch it off and make a new one. Old photos are sent to a model on Sarvam's Token Factory only when you ask for a suggested question. Audio and text are sent to Sarvam for processing.
+The grandparent is told their voice will be saved before the first question. Letters and recordings can only be opened with the family's private link, and deleting a letter deletes its recordings and photo, and "Delete this house" removes everything. The phone number you enter stays in your browser. If a talking link is shared by mistake, you can switch it off and make a new one. Old photos are sent to a model on Sarvam's Token Factory only when you ask for a suggested question. Audio and text are sent to Sarvam for processing.
 
 See [docs/design.md](docs/design.md) for the thinking behind it. Fonts are Rozha One, Mukta and Noto Serif, under the SIL Open Font License.

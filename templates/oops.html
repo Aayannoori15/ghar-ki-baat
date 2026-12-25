@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<header class="top"><a href="{{ front }}/">Ghar Ki Baat</a></header>
+<main class="startpage plainpage"><h1>{{ title }}</h1><p>{{ words }}</p><a class="go" href="{{ front }}/">Go to the front page</a></main>
+{% endblock %}

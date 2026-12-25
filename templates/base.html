@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Ghar Ki Baat{% endblock %}</title>
 <meta name="theme-color" content="{% block color %}#b4d3e2{% endblock %}">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23a5161f'/><circle cx='16' cy='16' r='11' fill='%23fff'/><circle cx='16' cy='16' r='5' fill='%23a5161f'/></svg>">
+<meta name="description" content="{% block about %}Your grandparents tell a story or a recipe by talking, in their language. You get it in yours, and something to call home about.{% endblock %}">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.about() }}">
+{% if front %}<meta property="og:image" content="{{ front }}/static/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="/static/icon.png">
+{% endif %}<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23a5161f'/><circle cx='16' cy='16' r='11' fill='%23fff'/><circle cx='16' cy='16' r='5' fill='%23a5161f'/></svg>">
 </head>
 <body{% if backend %} data-backend="{{ backend }}"{% endif %}>
 {% block loader %}{% include "_loader.html" %}{% endblock %}

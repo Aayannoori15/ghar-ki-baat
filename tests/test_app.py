@@ -426,3 +426,33 @@ def test_sleeping_database_gives_a_kind_answer(family, monkeypatch):
     monkeypatch.setattr(web, "database", asleep)
     reply = family[0].get("/awake")
     assert reply.status_code == 503 and "secret" not in reply.text
+
+
+def test_deleting_a_house_removes_everything(family):
+    browser, book, sit = family
+    story = browser.post(f"/api/sit/{sit}/begin").json["story"]
+    answer(browser, sit, story)
+    browser.post(f"/api/book/{book}/moment", data={"words": "Rain", "at": "9 am"})
+    from store import database
+    owner = web.find_family(book, "book")["id"]
+    sizes = lambda db: [db.one(f"SELECT count(*) AS n FROM {table}")["n"] for table in ("clips", "turns")]
+    with database() as db:
+        before = sizes(db)
+    assert browser.post(f"/api/book/{book}/delete-house").json == {"ok": True}
+    with database() as db:
+        assert sizes(db) == [n - 1 for n in before]
+        assert not db.one("SELECT id FROM stories WHERE family_id=?", owner)
+        assert not db.one("SELECT id FROM moments WHERE family_id=?", owner)
+    page = browser.get(f"/book/{book}")
+    assert page.status_code == 404 and "This house isn" in page.text
+    assert browser.get(f"/api/book/{book}").json["error"]
+
+
+def test_open_pages(family):
+    browser = family[0]
+    assert "A computer voice stands in" in browser.get("/example/").text
+    assert "Delete this house" in browser.get("/privacy/").text
+    house = browser.get("/static/example/house.json").get_json(force=True)
+    for story in house["stories"]:
+        for turn in story["turns"]:
+            assert all(browser.get(clip).status_code == 200 for clip in turn["clips"])

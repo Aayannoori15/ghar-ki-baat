@@ -158,3 +158,16 @@ THANKS = "Thank you, {elder}. I will send this to {asker}."
 INVITE = "{elder}, this is for you from {asker}. Please open it, then press the big round circle and listen."
 DAY_SAVED = "I have kept that safely. Tell me more, or press the big button to send your day to {asker}."
 DAY_SENT = "Your day is on its way to {asker}."
+
+
+def house_words(family):
+    """Everything a house page shows that isn't the family's own."""
+    return {"name": NAMES[family["elder_lang"]], "rooms": ROOMS, "things": THINGS,
+            "questions": ROOM_QUESTIONS[RELATIONS[family["relation"] or "grandparent"][3]],
+            "photo_question": PHOTO_QUESTION, "call_starters": CALL_STARTERS,
+            "language": LANGUAGES[family["elder_lang"]][1],
+            "languages": {code: names[1] for code, names in LANGUAGES.items()}}
+
+
+# The finished house anyone can look around. Its stories and recordings are in static/example/.
+EXAMPLE = {"elder": "Dadi", "asker": "Aayan", "elder_lang": "hi-IN", "asker_lang": "en-IN", "relation": "grandparent"}

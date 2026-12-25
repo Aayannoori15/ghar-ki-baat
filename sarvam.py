@@ -424,7 +424,8 @@ def _read_recipe(text):
         return None
     ingredients, steps = ([item.strip(" -*") for item in re.split(r"[;\n]", part) if item.strip(" -*")]
                           for part in parts[1:])
-    return {"dish": parts[0], "ingredients": ingredients, "steps": steps}
+    ingredients = [item for item in ingredients if item.lower().strip(".") not in ("none", "n/a", "not said")]
+    return {"dish": parts[0], "ingredients": ingredients, "steps": steps} if ingredients else None
 
 
 def _read_letter(text):

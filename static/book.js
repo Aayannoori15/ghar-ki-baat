@@ -19,7 +19,15 @@ function tell(text, bad) {
   notice.textContent = text;
   notice.classList.toggle("bad", !!bad);
 }
+// The example house reads from files. Everything can be looked at, and nothing is saved.
+const EXAMPLE = !!book.dataset.example;
+async function example(path, form) {
+  const file = !path ? "house" : path.startsWith("/film/") && !form.has("again") && data.stories.some(s => path.endsWith(s.id) && s.kind !== "recipe") ? "film" : path.startsWith("/line/") ? "line" : "";
+  if (!file) throw new Error("This is an example, so nothing is saved here. Open your own house to try this.");
+  return (await fetch(`/static/example/${file}.json`)).json();
+}
 async function call(path, form) {
+  if (EXAMPLE) return example(path, form);
   const reply = await fetch(api + path, form === undefined ? {} : { method:"POST", body:form });
   const data = await reply.json().catch(() => ({}));
   if (!reply.ok) throw new Error(data.error || "That didn't work. Please try again.");
@@ -187,8 +195,9 @@ function drawHouse() {
     phone: [!!last && now - last.created < WEEK, last ? `Called ${daysSince(last.created)}` : "No calls yet"],
   };
   for (const id in HOUSE.rooms) {
-    const n = told(id).filter(s => s.letter).length, pages = data.papers.filter(p => p.room === id && p.words).length;
-    notes[id] = [n + pages > 0, [n && count(n, "story", "stories"), pages && count(pages, "page", "pages")].filter(Boolean).join(", ") || "Still dark"];
+    const heard = told(id).filter(s => s.letter), dishes = recipes().filter(s => s.kind === "recipe" && heard.includes(s)).length;
+    const n = heard.filter(s => s.kind !== "recipe").length, pages = data.papers.filter(p => p.room === id && p.words).length;
+    notes[id] = [n + dishes + pages > 0, [dishes && count(dishes, "recipe", "recipes"), n && count(n, "story", "stories"), pages && count(pages, "page", "pages")].filter(Boolean).join(", ") || "Still dark"];
   }
   let lit = 0;
   for (const id in notes) {
@@ -219,7 +228,7 @@ function drawHouse() {
   document.body.classList.toggle("focused", !!open);
   document.getElementById("home").hidden = !open;
   document.getElementById("tour").hidden = !!open;
-  document.getElementById("asking").hidden = open ? !(["recipe", "story", "photo", "letter"].includes(open) && waiting.length) : false;
+  document.getElementById("asking").hidden = EXAMPLE || !!open && !(["recipe", "story", "photo", "letter"].includes(open) && waiting.length);
 }
 
 const ASKED = `Added. Now send ${elder} the link, so they can answer.`;
@@ -739,10 +748,23 @@ addEventListener("popstate", () => { open = fromAddress(); if (data) { drawHouse
     delete fresh.dataset.sure; fresh.textContent = "Make a new link";
   };
 }
-saveHouses([{ key, name:elder }, ...myHouses().filter(h => h.key !== key)]);
+if (!EXAMPLE) saveHouses([{ key, name:elder }, ...myHouses().filter(h => h.key !== key)]);
+if (!EXAMPLE) {
+  document.getElementById("keep-link").href = `https://wa.me/?text=${encodeURIComponent(`${elder}'s house, on Ghar Ki Baat. This link is private: ${location.origin}${location.pathname}`)}`;
+  const gone = document.getElementById("delete-house");
+  gone.onclick = async () => {
+    if (!gone.dataset.sure) { gone.dataset.sure = "1"; gone.textContent = `Delete every story and recording from ${elder}, for good?`; return; }
+    gone.disabled = true;
+    try {
+      await call("/delete-house", new FormData());
+      try { localStorage.houses = JSON.stringify(myHouses().filter(h => h.key !== key)); } catch {}
+      location.replace(`/start/#gone/${encodeURIComponent(key)}`);
+    } catch (error) { tell(error.message, true); gone.disabled = false; }
+  };
+}
 document.getElementById("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(link); tell("Link copied."); }
   catch { tell(link); }
 };
 waitFor(load().catch(error => tell(error.message, true)));
-setInterval(() => { if (!document.hidden && data) load(!busy()).catch(() => {}); }, 15000);
+if (!EXAMPLE) setInterval(() => { if (!document.hidden && data) load(!busy()).catch(() => {}); }, 15000);

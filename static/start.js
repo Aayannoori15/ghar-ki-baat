@@ -5,6 +5,13 @@ let thing = "", person = myHouses()[0]?.key || "";
 if (BACKEND) awake();
 
 // People already on this device, and a way to add someone.
+// A house that was just deleted from its own page.
+if (location.hash.startsWith("#gone/")) {
+  const key = decodeURIComponent(location.hash.slice(6));
+  try { localStorage.houses = JSON.stringify(myHouses().filter(h => h.key !== key)); } catch {}
+  person = myHouses()[0]?.key || "";
+  history.replaceState(null, "", location.pathname);
+}
 function drawPeople() {
   const houses = myHouses();
   who.hidden = !houses.length;

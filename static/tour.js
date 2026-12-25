@@ -8,6 +8,7 @@
     ["#asking", "Send the link", `${elder} opens it, taps one big button and talks. The same link works for everything you ask.`],
     [".room.phone", "Then call", `You'll get a line to say and things to ask. This light goes out if a week passes without a call.`],
   ];
+  if (EXAMPLE) steps.splice(2, 1);   // no link to send here
   let at = 0;
 
   const done = () => { try { localStorage.setItem("toured", "1"); } catch {} };
@@ -50,5 +51,5 @@
   let toured = true;
   try { toured = !!localStorage.getItem("toured"); } catch {}
   // Someone who came to do one thing shouldn't be stopped at the door.
-  if (!toured && !open) shown.then(() => offer.showModal());
+  if (!toured && !open && !EXAMPLE) shown.then(() => offer.showModal());
 }
