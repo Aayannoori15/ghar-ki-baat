@@ -4,7 +4,7 @@
 {% block body %}
 <header class="sky" id="sky">
   <div class="masthead">
-    <h1 lang="hi">घर की बात</h1>
+    <h1 class="names" aria-label="Ghar Ki Baat">{% for code, name in names.items() %}<span lang="{{ code }}">{{ name }}</span>{% endfor %}</h1>
     <div>
       <p>Your grandparents' house is full of stories. Most calls end before you hear one.</p>
       <p>Ghar Ki Baat asks for the stories in their language, brings them to you in yours, and gives you something to call home about. It works for parents, cousins and old friends too.</p>

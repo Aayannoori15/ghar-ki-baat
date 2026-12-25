@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}घर की बात{% endblock %}
+{% block title %}{{ name }}{% endblock %}
 {% block color %}#a5161f{% endblock %}
 {% block body %}
 <main class="callscreen" id="phone" lang="{{ family.elder_lang }}" data-state="start" data-key="{{ request.view_args.key }}" data-unsent="{{ unsent }}">

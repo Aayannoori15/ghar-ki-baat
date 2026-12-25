@@ -13,8 +13,8 @@ from flask import Flask, Response, abort, jsonify, redirect, render_template, re
 from sarvamai.core.api_error import ApiError
 
 import sarvam
-from content import (CALL_STARTERS, DAY_SAVED, DAY_SENT, GREETING, INVITE, LANGUAGES, PHOTO_QUESTION, RELATIONS,
-                     ROOM_OF, ROOM_QUESTIONS, ROOMS, THANKS, WORDS, questions_in_turn)
+from content import (CALL_STARTERS, DAY_SAVED, DAY_SENT, GREETING, INVITE, LANGUAGES, NAMES, PHOTO_QUESTION,
+                     RELATIONS, ROOM_OF, ROOM_QUESTIONS, ROOMS, THANKS, WORDS, questions_in_turn)
 from store import create_tables, database, read_letter
 
 sarvam.load_env()
@@ -96,7 +96,7 @@ def clean(value, limit):
 
 @app.get("/")
 def home():
-    return render_template("home.html", languages=LANGUAGES, relations=RELATIONS)
+    return render_template("home.html", languages=LANGUAGES, relations=RELATIONS, names=NAMES)
 
 
 @app.post("/families")
@@ -127,7 +127,7 @@ def group_of(family):
 @app.get("/book/<key>")
 def book(key):
     family = find_family(key, "book")
-    return render_template("book.html", family=family, rooms=ROOMS,
+    return render_template("book.html", family=family, name=NAMES[family["elder_lang"]], rooms=ROOMS,
                            questions=ROOM_QUESTIONS[group_of(family)],
                            invite=family["invite"] or INVITE.format(**family),
                            photo_question=PHOTO_QUESTION, call_starters=CALL_STARTERS,
@@ -141,7 +141,8 @@ def sit(key):
     family = find_family(key, "sit")
     with database() as db:
         unsent = len(unsent_moments(db, family, "elder"))
-    return render_template("sit.html", family=family, words=WORDS[family["elder_lang"]], unsent=unsent)
+    return render_template("sit.html", family=family, words=WORDS[family["elder_lang"]], unsent=unsent,
+                           name=NAMES[family["elder_lang"]])
 
 
 # ---- The grandparent's side ----

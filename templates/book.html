@@ -3,7 +3,7 @@
 {% block title %}{{ family.elder }}'s house{% endblock %}
 {% block body %}
 <header class="sky" id="sky">
-  <div class="nameplate"><a href="/" lang="hi">घर की बात</a><h1>{{ family.elder }}'s house</h1><p id="lights"></p><button class="plain" id="tour" type="button">Show me around</button></div>
+  <div class="nameplate"><a href="/" lang="{{ family.elder_lang }}">{{ name }}</a><h1>{{ family.elder }}'s house</h1><p id="lights"></p><button class="plain" id="tour" type="button">Show me around</button></div>
   {{ home.house() }}
   <div class="ground"></div>
 </header>

@@ -78,4 +78,4 @@ Tests: `.venv/bin/pip install pytest`, then `SARVAM_API_KEY=test .venv/bin/pytho
 
 The grandparent is told their voice will be saved before the first question. Letters and recordings can only be opened with the family's private link, and deleting a letter deletes its recordings and photo. The phone number you enter stays in your browser. If a talking link is shared by mistake, you can switch it off and make a new one. Old photos are sent to a model on Sarvam's Token Factory only when you ask for a suggested question. Audio and text are sent to Sarvam for processing.
 
-See [docs/design.md](docs/design.md) for the thinking behind it. Fonts are Rozha One and Mukta, under the SIL Open Font License.
+See [docs/design.md](docs/design.md) for the thinking behind it. Fonts are Rozha One, Mukta and Noto Serif, under the SIL Open Font License.

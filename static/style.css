@@ -4,6 +4,15 @@
 @font-face { font-family:Mukta; font-weight:400; src:url(fonts/mukta-latin-400-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+2000-206F; font-display:swap; }
 @font-face { font-family:Mukta; font-weight:700; src:url(fonts/mukta-devanagari-700-normal.woff2) format("woff2"); unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF; font-display:swap; }
 @font-face { font-family:Mukta; font-weight:700; src:url(fonts/mukta-latin-700-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+2000-206F; font-display:swap; }
+/* The app's name in each script. These files hold only the letters in the name. */
+@font-face { font-family:Names; src:url(fonts/name-bengali.woff2) format("woff2"); unicode-range:U+0980-09FF,U+200C-200D; size-adjust:100%; font-display:swap; }
+@font-face { font-family:Names; src:url(fonts/name-tamil.woff2) format("woff2"); unicode-range:U+0B80-0BFF,U+200C-200D; size-adjust:86%; font-display:swap; }
+@font-face { font-family:Names; src:url(fonts/name-telugu.woff2) format("woff2"); unicode-range:U+0C00-0C7F,U+200C-200D; size-adjust:95%; font-display:swap; }
+@font-face { font-family:Names; src:url(fonts/name-gujarati.woff2) format("woff2"); unicode-range:U+0A80-0AFF,U+200C-200D; size-adjust:100%; font-display:swap; }
+@font-face { font-family:Names; src:url(fonts/name-kannada.woff2) format("woff2"); unicode-range:U+0C80-0CFF,U+200C-200D; size-adjust:95%; font-display:swap; }
+@font-face { font-family:Names; src:url(fonts/name-malayalam.woff2) format("woff2"); unicode-range:U+0D00-0D7F,U+200C-200D; size-adjust:84%; font-display:swap; }
+@font-face { font-family:Names; src:url(fonts/name-gurmukhi.woff2) format("woff2"); unicode-range:U+0A00-0A7F,U+200C-200D; size-adjust:100%; font-display:swap; }
+@font-face { font-family:Names; src:url(fonts/name-oriya.woff2) format("woff2"); unicode-range:U+0B00-0B7F,U+200C-200D; size-adjust:100%; font-display:swap; }
 
 :root {
   --inland:#b4d3e2;   /* the blue of an inland letter */
@@ -56,11 +65,12 @@ textarea,.field { width:100%; padding:10px 12px; border:2px solid var(--ink); bo
 .sky { --sky:#8cc6df; --on-sky:var(--ink); background:var(--sky); color:var(--on-sky); padding:22px 14px 0; transition:background .6s; }
 .sky[data-time=evening] { --sky:#f0a35e; }
 .sky[data-time=night] { --sky:#17245f; --on-sky:#fff; }
-.masthead { max-width:980px; margin:0 auto 34px; padding:10px 4px 0; display:grid; grid-template-columns:auto 1fr; gap:14px 44px; align-items:center; }
-.masthead h1 { font-size:clamp(76px,12vw,136px); line-height:1.1; }
+.masthead { max-width:980px; margin:0 auto 14px; padding:10px 4px 0; display:grid; grid-template-columns:auto 1fr; gap:26px 76px; align-items:center; }
+.names { font-family:"Rozha One",Names,"Noto Serif",serif; font-size:clamp(31px,3.7vw,44px); line-height:1.13; white-space:nowrap; }
+.names span { display:block; }
 .masthead p { font-size:21px; line-height:1.45; margin-bottom:12px; max-width:34em; }
 .nameplate { max-width:980px; margin:0 auto 20px; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 26px; }
-.nameplate a { font-family:"Rozha One",serif; font-size:23px; text-decoration:none; }
+.nameplate a { font-family:"Rozha One",Names,"Noto Serif",serif; font-size:23px; text-decoration:none; }
 .nameplate h1 { font-size:clamp(36px,7vw,58px); flex:1 1 auto; }
 .house { max-width:980px; margin:0 auto; }
 .roof { display:block; width:100%; }

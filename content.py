@@ -8,6 +8,13 @@ LANGUAGES = {
     "ta-IN": ("தமிழ்", "Tamil"), "te-IN": ("తెలుగు", "Telugu"),
 }
 
+# The app's name, in each language's own words for "talk of the home".
+NAMES = {
+    "hi-IN": "घर की बात", "bn-IN": "ঘরের কথা", "ta-IN": "வீட்டுப் பேச்சு", "te-IN": "ఇంటి ముచ్చట",
+    "mr-IN": "घरची गोष्ट", "gu-IN": "ઘરની વાત", "kn-IN": "ಮನೆಯ ಮಾತು", "ml-IN": "വീട്ടുവർത്തമാനം",
+    "pa-IN": "ਘਰ ਦੀ ਗੱਲ", "od-IN": "ଘରର କଥା", "en-IN": "Ghar Ki Baat",
+}
+
 _KEYS = ("listen", "speak", "done", "wait", "again", "finish", "retry",
          "my_day", "send", "more")
 _WORDS = {
