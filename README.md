@@ -25,7 +25,7 @@ Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
 ## Ask for a recipe
 
-You name a dish, or let them choose. They explain it out loud, Saaras writes it down, and Sarvam 105B asks up to four follow-ups about what a first-time cook would still not know. It then lays the explanation out as a card: ingredients with their own measures, steps in cooking order, their tips, and a short list of what was never said. It is told never to fill those gaps itself, so you can ask them instead. A dish explained over several visits stays one recipe.
+You name a dish, or let them choose. They explain it out loud, Saaras writes it down, and Sarvam 105B asks up to four follow-ups about what a first-time cook would still not know. It then lays the explanation out as a card: ingredients with their own measures, steps in cooking order, their tips, and a short list of what was never said. It is told never to fill those gaps itself, so you can ask them instead. Prism checks each question first, so they are not asked something they already said. A dish explained over several visits stays one recipe.
 
 ## Every day
 

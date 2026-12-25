@@ -401,3 +401,15 @@ def test_words_left_in_their_script_are_translated(monkeypatch):
     monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: f"<{text}>")
     assert sarvam._all_in("आधा छोटा कटोरा sugar", "hi-IN", "en-IN") == "<आधा छोटा कटोरा> sugar"
     assert sarvam._all_in("1 मुट्ठी चावल", "hi-IN", "mr-IN") == "1 मुट्ठी चावल"
+
+
+def test_recipe_questions_already_answered_are_not_asked(monkeypatch):
+    asked = iter(["कितना चावल?", "कितनी चीनी?"])
+    monkeypatch.setattr(sarvam, "ask_model", lambda *a, **k: next(asked))
+    monkeypatch.setattr(sarvam, "already_answered", lambda questions, turns: [q for q in questions if "चावल" in q])
+    family = {"elder": "Dadi", "asker": "Riya", "elder_lang": "hi-IN", "asker_lang": "en-IN"}
+    turns = [{"question": "q", "heard": "एक मुट्ठी चावल"}]
+    assert sarvam.follow_up(family, turns, recipe=True) == "कितनी चीनी?"
+    monkeypatch.setattr(sarvam, "ask_model", lambda *a, **k: "कितना चावल?")
+    with pytest.raises(sarvam.Unclear):
+        sarvam.follow_up(family, turns, recipe=True)
