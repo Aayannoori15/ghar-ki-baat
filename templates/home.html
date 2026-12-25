@@ -73,23 +73,50 @@
   </section>
 
   <section class="page" id="start">
-    <form class="letter" action="/families" method="post">
-      <div class="flap"><h2>Whose house shall we open?</h2></div>
-      <div class="sheet address">
-        <div class="pair">
-          <div class="line"><label for="elder">To</label><input id="elder" name="elder" maxlength="40" required autocomplete="off" placeholder="Dadi, Papa, Riya"></div>
-          <div class="line"><label for="relation">Your</label><select id="relation" name="relation">{% for id, r in relations.items() %}<option value="{{ id }}">{{ r[0] }}</option>{% endfor %}</select></div>
-          <div class="line"><label for="elder_lang">Speaks</label><select id="elder_lang" name="elder_lang">{{ choices("hi-IN") }}</select></div>
-          <div class="line"><label for="elder_gender">Voice</label><select id="elder_gender" name="elder_gender"><option value="Female">A woman's</option><option value="Male">A man's</option></select></div>
+    <form class="letter" id="open-form" action="/families" method="post">
+      <div class="flap"><h2>Open a house for someone you love</h2><p>Takes a minute. No sign-up.</p></div>
+      <fieldset class="sheet">
+        <legend>1. About them</legend>
+        <div class="ask">
+          <label for="elder">What do you call them?</label>
+          <input class="field" id="elder" name="elder" maxlength="40" required autocomplete="off" placeholder="Dadi" aria-describedby="elder-hint">
+          <p id="elder-hint">For example Dadi, Nana, Papa or Riya. The house gets this name.</p>
         </div>
-        <div class="pair own">
-          <div class="line"><label for="asker">From</label><input id="asker" name="asker" maxlength="40" required autocomplete="given-name" placeholder="Your name"></div>
-          <div class="line"><label for="asker_gender">Voice</label><select id="asker_gender" name="asker_gender" required><option value="" disabled selected>Choose yours</option><option value="Female">A woman's</option><option value="Male">A man's</option></select></div>
-          <div class="line"><label for="asker_lang">Reads</label><select id="asker_lang" name="asker_lang">{{ choices("en-IN") }}</select></div>
+        <div class="ask">
+          <label for="relation">Who are they to you?</label>
+          <select class="field" id="relation" name="relation" aria-describedby="relation-hint">{% for id, r in relations.items() %}<option value="{{ id }}">{{ r[0] }}</option>{% endfor %}</select>
+          <p id="relation-hint">So the questions suit them.</p>
         </div>
-        <p>The voices are used when the app reads one person's words aloud to the other.</p>
-        <button class="go">Open the house</button>
-      </div>
+        <div class="ask">
+          <label for="elder_lang">Which language do they speak best?</label>
+          <select class="field" id="elder_lang" name="elder_lang" aria-describedby="elder-lang-hint">{{ choices("hi-IN") }}</select>
+          <p id="elder-lang-hint">They will hear and answer everything in this language.</p>
+        </div>
+        <div class="ask">
+          <label for="elder_gender">Which voice suits them?</label>
+          <select class="field" id="elder_gender" name="elder_gender" required aria-describedby="elder-voice-hint"><option value="" disabled selected>Choose one</option><option value="Female">A woman's voice</option><option value="Male">A man's voice</option></select>
+          <p id="elder-voice-hint">Used when the app reads their day aloud to you.</p>
+        </div>
+      </fieldset>
+      <fieldset class="sheet">
+        <legend>2. About you</legend>
+        <div class="ask">
+          <label for="asker">What is your first name?</label>
+          <input class="field" id="asker" name="asker" maxlength="40" required autocomplete="given-name" aria-describedby="asker-hint">
+          <p id="asker-hint">So they know who is asking.</p>
+        </div>
+        <div class="ask">
+          <label for="asker_lang">Which language do you read best?</label>
+          <select class="field" id="asker_lang" name="asker_lang" aria-describedby="asker-lang-hint">{{ choices("en-IN") }}</select>
+          <p id="asker-lang-hint">Their stories will reach you in this language.</p>
+        </div>
+        <div class="ask">
+          <label for="asker_gender">Which voice suits you?</label>
+          <select class="field" id="asker_gender" name="asker_gender" required aria-describedby="asker-voice-hint"><option value="" disabled selected>Choose one</option><option value="Female">A woman's voice</option><option value="Male">A man's voice</option></select>
+          <p id="asker-voice-hint">Used when the app reads your messages aloud to them.</p>
+        </div>
+      </fieldset>
+      <div class="sheet"><p class="summary" id="summary" aria-live="polite"></p><button class="go">Open the house</button></div>
     </form>
   </section>
 </main>
@@ -113,6 +140,15 @@ const about = {
     item.append(link, forget); list.append(item);
   });
   document.getElementById("mine").hidden = !list.children.length;
+}
+{
+  // Say back, in one sentence, what the choices mean.
+  const form = document.getElementById("open-form"), chosen = name => form.elements[name].selectedOptions[0].text.replace(/^.*\((.*)\)$/, "$1");
+  const say = () => {
+    const them = form.elements.elder.value.trim() || "They", you = form.elements.asker.value.trim();
+    document.getElementById("summary").textContent = `${them} will hear questions in ${chosen("elder_lang")} and answer by talking. ${you ? `${you}, you` : "You"} will read the stories in ${chosen("asker_lang")}.`;
+  };
+  form.addEventListener("input", say); say();
 }
 onRoom(id => { document.querySelector(`.room.${id}`).classList.toggle("lit"); document.getElementById("guide").textContent = about[id]; });
 </script>
