@@ -416,3 +416,13 @@ def test_recipe_questions_already_answered_are_not_asked(monkeypatch):
     monkeypatch.setattr(sarvam, "ask_model", lambda *a, **k: "कितना चावल?")
     with pytest.raises(sarvam.Unclear):
         sarvam.follow_up(family, turns, recipe=True)
+
+
+def test_sleeping_database_gives_a_kind_answer(family, monkeypatch):
+    import psycopg
+
+    def asleep():
+        raise psycopg.OperationalError("secret-host refused")
+    monkeypatch.setattr(web, "database", asleep)
+    reply = family[0].get("/awake")
+    assert reply.status_code == 503 and "secret" not in reply.text

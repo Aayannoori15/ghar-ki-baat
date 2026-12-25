@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
+import psycopg
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request, send_file, url_for
 from sarvamai.core.api_error import ApiError
 
@@ -64,6 +65,12 @@ def show_network_error(error):
     return jsonify(error="The voice service didn't answer. Please try again."), 502
 
 
+@app.errorhandler(psycopg.Error)
+def on_database_error(error):
+    app.logger.error("Database unavailable: %s", type(error).__name__)
+    return jsonify(error="The house is still waking up. Please try again in a moment."), 503
+
+
 @app.errorhandler(413)
 def show_too_long(_):
     return jsonify(error="That recording was too long. Please try a shorter one."), 413
@@ -102,6 +109,9 @@ def clean(value, limit):
 
 @app.get("/awake")
 def awake():
+    """The front page calls this on arrival, so the app and its database are both up by the time someone taps."""
+    with database() as db:
+        db.one("SELECT 1 AS up")
     return "", 204
 
 

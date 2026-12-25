@@ -8,6 +8,7 @@ import time
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
+from weakref import WeakKeyDictionary
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS families (id TEXT PRIMARY KEY, book_key TEXT UNIQUE, sit_key TEXT UNIQUE,
@@ -90,15 +91,31 @@ def address(value):
     raise SystemExit("DATABASE_URL must be the whole address, starting with postgresql://")
 
 
+STALE_AFTER = 60  # seconds
+_last_used = WeakKeyDictionary()
+
+
+def still_good(connection):
+    """Replace a connection that has sat idle. The database sleeps after a few quiet minutes without telling us, and
+    asking a dead connection whether it is alive can hang until the visitor gives up."""
+    from psycopg import OperationalError
+    if time.monotonic() - _last_used.get(connection, time.monotonic()) > STALE_AFTER:
+        connection.close()
+        raise OperationalError("idle for too long")
+
+
 @lru_cache(maxsize=1)
 def pool(value):
     """Keep a few Postgres connections open: opening one can take longer than all the queries in a request."""
     from psycopg.rows import dict_row
     from psycopg_pool import ConnectionPool
     where = address(value)
-    return ConnectionPool(where.pop("conninfo", ""), min_size=1, max_size=8, timeout=30, max_idle=240, open=True,
-                          check=ConnectionPool.check_connection,
-                          kwargs={**where, "row_factory": dict_row, "connect_timeout": 15, "prepare_threshold": None})
+    return ConnectionPool(where.pop("conninfo", ""), min_size=0, max_size=8, timeout=30, max_idle=STALE_AFTER,
+                          open=True, check=still_good,
+                          reset=lambda connection: _last_used.update({connection: time.monotonic()}),
+                          kwargs={**where, "row_factory": dict_row, "connect_timeout": 15, "prepare_threshold": None,
+                                  "keepalives_idle": 20, "keepalives_interval": 5, "keepalives_count": 3,
+                                  "tcp_user_timeout": 8000})
 
 
 @contextmanager

@@ -48,7 +48,9 @@ form.addEventListener("submit", async event => {
   send.disabled = true; send.textContent = "One moment…";
   try {
     if (BACKEND && !await awake()) throw new Error("asleep");
-    const reply = await fetch(`${BACKEND}/families`, { method:"POST", body:new FormData(form), headers:{ Accept:"application/json" } });
+    const ask = () => fetch(`${BACKEND}/families`, { method:"POST", body:new FormData(form), headers:{ Accept:"application/json" } });
+    let reply = await ask();
+    if (reply.status === 503) { await awake(); reply = await ask(); }
     if (!reply.ok) throw new Error(reply.status);
     const { key, name } = await reply.json();
     saveHouses([{ key, name }, ...myHouses()]);
