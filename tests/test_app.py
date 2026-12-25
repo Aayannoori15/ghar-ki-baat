@@ -395,3 +395,9 @@ def test_framed_recipe_is_read(monkeypatch):
     made = sarvam.frame_recipe({"elder": "Dadi", "elder_lang": "hi-IN", "asker_lang": "en-IN"},
                                [{"question": "q", "heard": "दूध उबालो। चावल डालो।"}], "Kheer")
     assert made["steps"] == ["[दूध उबालो।]", "[चावल डालो।]"] and made["dish"] == "Kheer"
+
+
+def test_words_left_in_their_script_are_translated(monkeypatch):
+    monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: f"<{text}>")
+    assert sarvam._all_in("आधा छोटा कटोरा sugar", "hi-IN", "en-IN") == "<आधा छोटा कटोरा> sugar"
+    assert sarvam._all_in("1 मुट्ठी चावल", "hi-IN", "mr-IN") == "1 मुट्ठी चावल"

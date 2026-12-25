@@ -130,7 +130,8 @@ def follow_up(family, turns, earlier=(), people=(), tender=False, recipe=False):
             "whether they would like to say more or talk about something happier." if tender else
             "They are explaining how to cook a dish. Find the most important thing someone cooking it for the first time "
             "would still not know: how much of something, what comes next, how high the flame is, how long it takes, or "
-            "how to tell it is done. Ask about that one thing, naming the ingredient or step they mentioned." if recipe else
+            "how to tell it is done. Leave out anything they have already answered, even roughly. Ask about that one thing, "
+            "naming the ingredient or step they mentioned." if recipe else
             "Pick one concrete detail from the latest answer (a person, place, food, sound or feeling) and ask for "
             "more about it." if turns else
             "They finished this conversation on an earlier day. Ask one new question that picks up a detail they left "
@@ -238,7 +239,7 @@ def frame_recipe(family, turns, dish):
         "SERVES: how many people, only if it was said, otherwise none\n"
         "TIME: how long it takes, only if it was said, otherwise none\n"
         "INGREDIENTS: one on each line, starting with a dash, the amount first and then the ingredient. Keep homely "
-        "measures, such as a fist or a small bowl, exactly as they were said. Include everything that any step uses, "
+        f"measures, such as a fist or a small bowl, and never convert them, but say them in {mine}. Include everything that any step uses, "
         "even something mentioned only once. If no amount was said, write only the ingredient\n"
         "STEPS: one on each line, starting with a dash, each a short instruction, in the order a cook would do them, "
         "not the order they were said. If they say something comes before, first or at the end, move it there. For "
@@ -252,12 +253,22 @@ def frame_recipe(family, turns, dish):
         recipe = _read_framed(text)
         if recipe and in_script(" ".join(recipe["ingredients"] + recipe["steps"]), target):
             recipe["dish"] = recipe["dish"] or dish or ""
-            return recipe
+            return {part: [_all_in(line, source, target) for line in value] if isinstance(value, list)
+                    else _all_in(value, source, target) for part, value in recipe.items()}
         log.warning("%s recipe not usable: %d characters, readable: %s", model, len(text), bool(recipe))
     said = [part for turn in turns for part in re.split(r"(?<=[।.!?])\s+", turn["heard"].strip()) if part]
     return {"dish": dish or translate(turns[0]["question"], source, target), "ingredients": [],
             "steps": [translate(part, source, target) for part in said], "serves": "", "time": "", "tips": [],
             "missing": []}
+
+
+def _all_in(text, source, target):
+    """Translate any words the model left in their script, such as a measure in the middle of a line."""
+    first = _SCRIPTS.get(source)
+    if first is None or first == _SCRIPTS.get(target):
+        return text
+    theirs = f"[{chr(first)}-{chr(first + 127)}]+"
+    return re.sub(rf"{theirs}(?:\s+{theirs})*", lambda words: translate(words[0], source, target).strip(" .।"), text)
 
 
 def _read_framed(text):
