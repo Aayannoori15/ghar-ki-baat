@@ -234,12 +234,15 @@ const Film = (() => {
       await document.fonts.load("400 58px 'Rozha One'", words.title); await document.fonts.load("700 28px Mukta");
       const starts = [], lengths = [];
       let from = TITLE;
-      for (const turn of turns) {
+      const load = async address => {
+        const reply = await fetch(address);
+        if (!reply.ok) throw new Error("A recording couldn't be loaded.");
+        return sound.decodeAudioData(await reply.arrayBuffer());
+      };
+      const heard = await Promise.all(turns.map(turn => Promise.all(turn.clips.map(load))));
+      for (const clips of heard) {
         starts.push(from); let length = 0;
-        for (const address of turn.clips) {
-          const reply = await fetch(address);
-          if (!reply.ok) throw new Error("A recording couldn't be loaded.");
-          const buffer = await sound.decodeAudioData(await reply.arrayBuffer());
+        for (const buffer of clips) {
           buffers.push({ buffer, at:from + length }); length += buffer.duration;
         }
         lengths.push(length || 4); from += (length || 4) + .5;
