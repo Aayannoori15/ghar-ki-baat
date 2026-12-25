@@ -72,16 +72,26 @@ class Database:
                         "ON CONFLICT (name) DO UPDATE SET n = usage.n + 1 RETURNING n", key)["n"]
 
 
+def address(value):
+    """DATABASE_URL may be the whole address, or only the password if PGHOST, PGUSER and PGDATABASE are set."""
+    if "@" in value and "://" not in value:
+        value = f"postgresql://{value}"
+    if value.startswith(("postgresql://", "postgres://")):
+        return {"conninfo": value}
+    if os.environ.get("PGHOST") and "@" not in value:
+        return {"password": value}
+    # Never print the value: it holds a password.
+    raise SystemExit("DATABASE_URL must be the whole address, starting with postgresql://")
+
+
 @contextmanager
 def database():
     """Open a connection; commit if the block succeeds, roll back if it fails."""
     url = os.environ.get("DATABASE_URL", "").strip().strip("\"'")
     if url:
-        if not url.startswith(("postgresql://", "postgres://")):  # never print the value: it holds a password
-            raise SystemExit("DATABASE_URL must be the whole address, starting with postgresql://")
         import psycopg
         from psycopg.rows import dict_row
-        connection = psycopg.connect(url, row_factory=dict_row, connect_timeout=15, prepare_threshold=None)
+        connection = psycopg.connect(**address(url), row_factory=dict_row, connect_timeout=15, prepare_threshold=None)
     else:
         connection = sqlite3.connect(os.environ.get("SQLITE_PATH", Path(__file__).parent / "family.db"), timeout=15)
         connection.row_factory = sqlite3.Row

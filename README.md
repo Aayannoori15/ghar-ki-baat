@@ -71,7 +71,7 @@ Tests: `.venv/bin/pip install pytest`, then `SARVAM_API_KEY=test .venv/bin/pytho
 | Variable | Needed? | Purpose |
 |---|---|---|
 | `SARVAM_API_KEY` | Yes | Your Sarvam key |
-| `DATABASE_URL` | Yes, when hosted | Postgres address. Without it, letters go in a local file that many hosts erase on restart |
+| `DATABASE_URL` | Yes, when hosted | Postgres address, or only its password if `PGHOST`, `PGUSER` and `PGDATABASE` are set. Without it, letters go in a local file that many hosts erase on restart |
 | `FAMILY_DAILY_LIMIT`, `TOTAL_DAILY_LIMIT` | No | Paid actions per day (80 and 250) |
 
 ## Privacy

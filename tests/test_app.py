@@ -284,3 +284,15 @@ def test_questions_suit_the_relation(family):
     browser, book, sit = start(relation="friend")
     assert browser.post(f"/api/sit/{sit}/begin").json["question"] == "What do you cook when you miss home?"
     assert b"your wedding day" not in browser.get(f"/book/{book}").data
+
+
+def test_database_address_forms(monkeypatch):
+    import store
+    monkeypatch.delenv("PGHOST", raising=False)
+    assert store.address("postgresql://me:pw@host/db") == {"conninfo": "postgresql://me:pw@host/db"}
+    assert store.address("me:pw@host/db") == {"conninfo": "postgresql://me:pw@host/db"}
+    with pytest.raises(SystemExit) as error:
+        store.address("secretpw")
+    assert "secretpw" not in str(error.value)
+    monkeypatch.setenv("PGHOST", "host")
+    assert store.address("secretpw") == {"password": "secretpw"}
