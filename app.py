@@ -26,6 +26,8 @@ create_tables()
 ANSWERS_PER_STORY = 3
 CLIPS_PER_ANSWER = 5
 FAMILY_LIMIT = int(os.environ.get("FAMILY_DAILY_LIMIT", 80))
+# The always-on front pages (see build_site.py). Without it, this app serves everything itself.
+FRONTEND = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")
 TOTAL_LIMIT = int(os.environ.get("TOTAL_DAILY_LIMIT", 250))
 
 
@@ -70,6 +72,8 @@ def show_too_long(_):
 def protect_private_links(response):
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Robots-Tag"] = "noindex"
+    if FRONTEND and request.path in ("/awake", "/families"):
+        response.headers["Access-Control-Allow-Origin"] = FRONTEND
     if not request.path.startswith("/static/"):
         response.headers["Cache-Control"] = "private, no-store"
     return response
@@ -95,8 +99,15 @@ def clean(value, limit):
 
 # ---- Pages ----
 
+@app.get("/awake")
+def awake():
+    return "", 204
+
+
 @app.get("/")
 def home():
+    if FRONTEND:
+        return redirect(FRONTEND + "/")
     return render_template("home.html", languages=LANGUAGES, relations=RELATIONS, names=NAMES)
 
 
@@ -118,7 +129,14 @@ def start_family():
         family = db.add("families", book_key=secrets.token_urlsafe(18), sit_key=secrets.token_urlsafe(18),
                         asker=asker, elder=elder, asker_lang=form["asker_lang"], elder_lang=form["elder_lang"],
                         relation=relation, invite=invite, **genders, created=time.time())
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(key=family["book_key"], name=elder)
     return redirect(url_for("book", key=family["book_key"]), 303)
+
+
+def talking_link(sit_key, language):
+    """The link the family sends. It goes through the front door, which waits in their language if the app is asleep."""
+    return f"{FRONTEND}/open/#sit/{sit_key}/{language}" if FRONTEND else url_for("sit", key=sit_key, _external=True)
 
 
 def group_of(family):
@@ -134,7 +152,7 @@ def book(key):
                            photo_question=PHOTO_QUESTION, call_starters=CALL_STARTERS,
                            language=LANGUAGES[family["elder_lang"]][1],
                            languages={code: names[1] for code, names in LANGUAGES.items()},
-                           sit_link=url_for("sit", key=family["sit_key"], _external=True))
+                           sit_link=talking_link(family["sit_key"], family["elder_lang"]))
 
 
 @app.get("/sit/<key>")
@@ -643,7 +661,7 @@ def new_link(key):
     sit_key = secrets.token_urlsafe(18)
     with database() as db:
         db.run("UPDATE families SET sit_key=? WHERE id=?", sit_key, family["id"])
-    return jsonify(link=url_for("sit", key=sit_key, _external=True))
+    return jsonify(link=talking_link(sit_key, family["elder_lang"]))
 
 
 @app.post("/api/book/<key>/question")

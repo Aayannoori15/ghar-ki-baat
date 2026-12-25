@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block color %}#a5161f{% endblock %}
+{% block body %}
+<main class="callscreen" id="phone" data-state="waiting">
+  <div class="asking"><p class="asked" id="asked" aria-live="polite"></p></div>
+  <div class="dial">
+    <svg viewBox="0 0 400 400" aria-hidden="true"><circle class="plate" cx="200" cy="200" r="198"/><g class="ring" id="ring"></g></svg>
+    <button id="main" type="button" disabled></button>
+  </div>
+</main>
+<script>const WAITING = {{ waiting | tojson }};</script>
+<script src="{{ url_for('static', filename='awake.js') }}"></script>
+<script src="{{ url_for('static', filename='open.js') }}"></script>
+{% endblock %}

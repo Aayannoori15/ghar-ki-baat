@@ -5,3 +5,4 @@ __pycache__/
 .DS_Store
 family.db*
 .pytest_cache/
+site/

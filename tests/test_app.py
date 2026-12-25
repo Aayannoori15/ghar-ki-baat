@@ -332,3 +332,19 @@ def test_there_is_a_film_even_without_the_director(monkeypatch):
 def test_database_address_is_found_in_whatever_was_pasted(pasted):
     import store
     assert store.address(pasted) == {"conninfo": "postgresql://u:p@h/d?sslmode=require"}
+
+
+def test_front_pages_are_built_and_talk_to_the_app(family, monkeypatch, tmp_path):
+    import build_site
+    build_site.build(tmp_path / "site", "https://app.example")
+    assert 'data-backend="https://app.example"' in (tmp_path / "site/index.html").read_text()
+    assert "hi-IN" in (tmp_path / "site/open/index.html").read_text()
+    monkeypatch.setattr(web, "FRONTEND", "https://front.example")
+    browser = web.app.test_client()
+    assert browser.get("/").location == "https://front.example/"
+    assert browser.get("/awake").headers["Access-Control-Allow-Origin"] == "https://front.example"
+    made = browser.post("/families", headers={"Accept": "application/json"}, data={
+        "asker": "Riya", "elder": "Dadi", "asker_lang": "en-IN", "elder_lang": "hi-IN"})
+    page = browser.get(f"/book/{made.json['key']}")
+    assert b"https://front.example/open/#sit/" in page.data and b"/hi-IN" in page.data
+    assert "Access-Control-Allow-Origin" not in page.headers

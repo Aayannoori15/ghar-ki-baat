@@ -114,6 +114,26 @@ document.fonts.load("200px 'Rozha One'", "घ").then(() => Promise.all(names.map
 }
 
 // ---- Rooms, houses on this device, and the form ----
+const houseAddress = key => BACKEND ? `/open/#book/${encodeURIComponent(key)}` : `/book/${encodeURIComponent(key)}`;
+if (BACKEND) {
+  awake();   // so the app is up by the time the form is filled in
+  const form = document.getElementById("open-form"), button = form.querySelector("button"), label = button.textContent;
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    button.disabled = true; button.textContent = "Opening the house…";
+    try {
+      if (!await awake()) throw new Error("asleep");
+      const reply = await fetch(`${BACKEND}/families`, { method:"POST", body:new FormData(form), headers:{ Accept:"application/json" } });
+      if (!reply.ok) throw new Error(reply.status);
+      const { key, name } = await reply.json();
+      saveHouses([{ key, name }, ...myHouses()]);
+      location.href = `${BACKEND}/book/${encodeURIComponent(key)}`;
+    } catch {
+      document.getElementById("summary").textContent = "The house didn't open. Check your internet and press the button again.";
+    }
+    button.disabled = false; button.textContent = label;
+  });
+}
 const about = {
   kitchen:"Kitchen. When a dish gets explained, it becomes a recipe card with the measures as they were said.",
   wall:"Family wall. Everyone mentioned in a story gets a frame here, and you say who they are.",
@@ -126,7 +146,7 @@ const about = {
   const list = document.getElementById("houses");
   myHouses().forEach(({ key, name }) => {
     const item = document.createElement("li"), link = document.createElement("a"), forget = document.createElement("button");
-    link.className = "go"; link.href = `/book/${encodeURIComponent(key)}`; link.textContent = `${name}'s house`;
+    link.className = "go"; link.href = houseAddress(key); link.textContent = `${name}'s house`;
     forget.className = "plain"; forget.type = "button"; forget.textContent = "Take off this device";
     forget.onclick = () => { saveHouses(myHouses().filter(h => h.key !== key)); item.remove(); };
     item.append(link, forget); list.append(item);
@@ -134,7 +154,7 @@ const about = {
   document.getElementById("mine").hidden = !list.children.length;
   // Someone who has been here before mostly wants to go back in.
   const [latest] = myHouses(), [open, more] = document.querySelectorAll("#ways a");
-  if (latest) { open.textContent = `Go to ${latest.name}'s house`; open.href = `/book/${encodeURIComponent(latest.key)}`; more.textContent = "Open another house"; more.href = "#start"; }
+  if (latest) { open.textContent = `Go to ${latest.name}'s house`; open.href = houseAddress(latest.key); more.textContent = "Open another house"; more.href = "#start"; }
 }
 {
   // Say back, in one sentence, what the choices mean.
