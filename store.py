@@ -3,6 +3,7 @@ import json
 import os
 import re
 import secrets
+import select
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -99,20 +100,24 @@ def still_good(connection):
     """Replace a connection that has sat idle. The database sleeps after a few quiet minutes without telling us, and
     asking a dead connection whether it is alive can hang until the visitor gives up."""
     from psycopg import OperationalError
-    if time.monotonic() - _last_used.get(connection, time.monotonic()) > STALE_AFTER:
+    idle = time.monotonic() - _last_used.get(connection, time.monotonic())
+    hung_up = select.select([connection.fileno()], [], [], 0)[0]   # nothing was asked, so any news is a goodbye
+    if idle > STALE_AFTER or hung_up:
         connection.close()
         raise OperationalError("idle for too long")
 
 
-@lru_cache(maxsize=1)
-def pool(value):
-    """Keep a few Postgres connections open: opening one can take longer than all the queries in a request."""
+@lru_cache(maxsize=None)
+def pool(value, process):
+    """Keep a few Postgres connections open: opening one can take longer than all the queries in a request.
+
+    Each process needs its own pool. Hosts often load the app once and then fork it, and a pool's helper threads don't
+    survive a fork, so a copied pool could never open another connection."""
     from psycopg.rows import dict_row
     from psycopg_pool import ConnectionPool
     where = address(value)
     return ConnectionPool(where.pop("conninfo", ""), min_size=0, max_size=8, timeout=30, max_idle=STALE_AFTER,
                           open=True, check=still_good,
-                          reset=lambda connection: _last_used.update({connection: time.monotonic()}),
                           kwargs={**where, "row_factory": dict_row, "connect_timeout": 15, "prepare_threshold": None,
                                   "keepalives_idle": 20, "keepalives_interval": 5, "keepalives_count": 3,
                                   "tcp_user_timeout": 8000})
@@ -123,8 +128,9 @@ def database():
     """Use a connection; commit if the block succeeds, roll back if it fails."""
     url = os.environ.get("DATABASE_URL", "").strip().strip("\"'")
     if url:
-        with pool(url).connection() as connection:
+        with pool(url, os.getpid()).connection() as connection:
             yield Database(connection, True)
+            _last_used[connection] = time.monotonic()
         return
     connection = sqlite3.connect(os.environ.get("SQLITE_PATH", Path(__file__).parent / "family.db"), timeout=15)
     connection.row_factory = sqlite3.Row
@@ -152,6 +158,10 @@ def create_tables():
             for name, kind in columns.items():
                 if name not in {row["name"] for row in rows}:
                     db.run(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+    if pool.cache_info().currsize:   # this ran while loading, maybe just before a fork
+        url = os.environ["DATABASE_URL"].strip().strip("\"'")
+        pool(url, os.getpid()).close()
+        pool.cache_clear()
 
 
 def read_letter(story):
