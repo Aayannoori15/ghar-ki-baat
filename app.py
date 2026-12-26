@@ -795,12 +795,13 @@ def line(key, story_id):
     with database() as db:
         saved = db.one("SELECT line FROM spoken_lines WHERE id=?", name)
         story = db.one("SELECT * FROM stories WHERE id=? AND family_id=? AND status='done'", story_id, family["id"])
+        turns = thread_turns(db, story) if story else []
     if saved:
         return jsonify(json.loads(saved["line"]))
     if not story and story_id != "first":
         abort(404)
     spend(family)
-    made = sarvam.line_to_say(family, read_letter(story) if story else None)
+    made = sarvam.line_to_say(family, read_letter(story) if story else None, turns)
     with database() as db:
         db.run("DELETE FROM spoken_lines WHERE id=?", name)
         db.add("spoken_lines", id=name, family_id=family["id"], line=json.dumps(made, ensure_ascii=False))

@@ -176,7 +176,7 @@ def test_photo_reaches_the_grandparent(family):
 def test_line_to_say_is_made_once(family, monkeypatch):
     browser, book, _ = family
     made = []
-    monkeypatch.setattr(sarvam, "line_to_say", lambda family, letter: made.append(1) or {"words": "नमस्ते"})
+    monkeypatch.setattr(sarvam, "line_to_say", lambda family, letter, turns: made.append(1) or {"words": "नमस्ते"})
     for _ in range(2):
         assert browser.post(f"/api/book/{book}/line/first").json == {"words": "नमस्ते"}
     assert len(made) == 1
@@ -456,3 +456,15 @@ def test_open_pages(family):
     for story in house["stories"]:
         for turn in story["turns"]:
             assert all(browser.get(clip).status_code == 200 for clip in turn["clips"])
+
+
+def test_the_best_call_line_is_chosen(monkeypatch):
+    class Prism:
+        class decisions:
+            create = staticmethod(lambda **k: type("R", (), {"answers": {
+                "q0": type("A", (), {"noul": 0.2}), "q1": type("A", (), {"noul": scores[0]})}}))
+    monkeypatch.setattr(sarvam, "client", Prism)
+    scores = [0.9]
+    assert sarvam.best_line(["race?", "kho kho!"], "kho kho", "Hindi") == "kho kho!"
+    scores = [0.1]
+    assert sarvam.best_line(["race?", "kho kho!"], "kho kho", "Hindi") == ""
