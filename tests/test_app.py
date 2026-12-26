@@ -585,10 +585,16 @@ def test_a_live_conversation_is_kept_as_it_happens(family, monkeypatch):
         kept = browser.post(f"/api/sit/{sit}/live-turn", data={
             "story": started["story"], "question": "What then?", "heard": heard, "audio": (io.BytesIO(b"sound"), "a", "audio/webm")})
         assert kept.json["ok"]
+    for heard in ("Boil the milk.", "Boil the milk, then add rice", "Boil the milk, then add rice and stir."):   # one answer, with pauses
+        browser.post(f"/api/sit/{sit}/live-turn", data={
+            "story": started["story"], "question": "How?", "heard": heard, "audio": (io.BytesIO(b"sound"), "a", "audio/webm")})
     assert browser.post(f"/api/sit/{sit}/finish", data={"story": started["story"]}).json["done"]
     browser.post(f"/api/sit/{sit}/letter/{started['story']}")
     story = browser.get(f"/api/book/{book}").json["stories"][0]
-    assert [t["heard"] for t in story["turns"]] == ["we had a mango tree", "I miss her"] and story["tender"]
+    assert [t["heard"] for t in story["turns"]] == [
+        "we had a mango tree", "I miss her", "Boil the milk, then add rice and stir."] and story["tender"]
+    assert len(story["turns"][2]["clips"]) == 3
+    assert web.same_start("दूध धीमी आंच पर उबालो।", "दूध धीमी आंच पर उबालो, फिर चावल डालो।") and not web.same_start("हाँ", "नहीं")
     assert story["turns"][0]["clips"] and [browser.get(address).status_code] == [404]
 
 

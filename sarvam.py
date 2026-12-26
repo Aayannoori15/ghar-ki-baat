@@ -381,7 +381,7 @@ def _read_framed(text):
     parts = {label: value.strip() for label, value in zip(found[1::2], found[2::2])}
 
     def lines(label):
-        items = (re.sub(r"^\s*(?:[-*•–]|\d+[.)])\s*", "", line).strip(" *") for line in parts.get(label, "").splitlines())
+        items = (re.sub(r"^\s*(?:(?:[-*•–]|\d+[.)])\s*)+", "", line).strip(" *") for line in parts.get(label, "").splitlines())
         return [item for item in items if item and item.lower().strip(".") not in ("none", "n/a")][:30]
 
     if not lines("STEPS") or not lines("INGREDIENTS"):

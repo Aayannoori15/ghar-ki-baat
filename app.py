@@ -299,6 +299,12 @@ def live_address(key, _):
     return jsonify(sarvam.live_address())
 
 
+def same_start(before, now):
+    """Whether what was heard now is the earlier answer, continued."""
+    before, now = (re.sub(r"[।॥.,!?;:…\"'“”‘’-]+", " ", words).split() for words in (before, now))
+    return len(now) >= len(before) > 0 and now[:len(before)] == before
+
+
 @app.post("/api/sit/<key>/live-turn")
 def live_turn(key):
     """Keep one answer from the conversation as soon as it is given, so nothing is lost if the page closes."""
@@ -309,10 +315,18 @@ def live_turn(key):
         return jsonify(ok=False)
     clips = uploaded_clips() if request.files.getlist("audio") else []
     with database() as db:
-        if db.one("SELECT count(*) AS n FROM turns WHERE story_id=?", story["id"])["n"] >= LIVE_TURNS:
+        turns = db.all("SELECT * FROM turns WHERE story_id=? ORDER BY created", story["id"])
+        last = turns[-1] if turns else None
+        # After a pause they often carry on, and the agent then hears the whole answer again, longer: keep it once.
+        if last and same_start(last["heard"], heard):
+            db.run("UPDATE turns SET heard=? WHERE id=?", heard, last["id"])
+            begun = db.one("SELECT count(*) AS n FROM clips WHERE turn_id=?", last["id"])["n"]
+            keep_clips(db, last["id"], clips[:max(0, CLIPS_PER_ANSWER - begun)], begun)
+        elif len(turns) >= LIVE_TURNS:
             return jsonify(ok=False)
-        turn = db.add("turns", story_id=story["id"], question=question or story["ask_now"], heard=heard, created=time.time())
-        keep_clips(db, turn["id"], clips)
+        else:
+            turn = db.add("turns", story_id=story["id"], question=question or story["ask_now"], heard=heard, created=time.time())
+            keep_clips(db, turn["id"], clips)
     if sarvam.notice(heard)["tender"]:
         with database() as db:
             db.set_story(story["id"], tender=1)
@@ -327,8 +341,8 @@ def uploaded_clips():
     return clips
 
 
-def keep_clips(db, owner_id, clips):
-    for n, (audio, mime) in enumerate(clips):
+def keep_clips(db, owner_id, clips, first=0):
+    for n, (audio, mime) in enumerate(clips, first):
         db.add("clips", turn_id=owner_id, n=n, mime=mime, audio=audio)
 
 

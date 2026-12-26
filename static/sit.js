@@ -171,7 +171,7 @@ async function liveTalk(data, usual) {
     if (over) return;
     over = true; clearTimeout(timer);
     show("waiting");
-    keep(); if (recorder) clip();
+    keep(); clearInterval(watch); if (recorder) clip();
     agent.stop().catch(() => {});
     await Promise.all(sent);
     talk = null;
@@ -180,8 +180,20 @@ async function liveTalk(data, usual) {
     form.append("story", data.story);
     try { next(await post("/finish", form)); } catch (error) { failed(error, "start"); }
   };
+  // The agent's sound arrives early and is padded with silence, so work out when its voice really stops.
+  let quietAt = 0;
+  const sound = new BrowserAudioInterface(undefined, { outputLevelCallback:({ rms }) => {
+    const clock = sound.playbackContext;
+    if (rms > .01) quietAt = performance.now() + Math.max(0, sound.nextPlayTime - (clock?.currentTime ?? sound.nextPlayTime)) * 1000;
+  } });
+  const watch = setInterval(() => {
+    if (over) return;
+    const speaking = performance.now() < quietAt;
+    phone.dataset.turn = speaking ? "speaking" : "listening";
+    if (!speaking) record(); else if (recorder) latest = clip();   // the words may arrive a moment later
+  }, 150);
   const agent = new ConversationAgent({
-    apiKey:"", baseUrl:`${location.origin}${api}/live/`, audioInterface:new BrowserAudioInterface(),
+    apiKey:"", baseUrl:`${location.origin}${api}/live/`, audioInterface:sound,
     config:{ org_id:"-", workspace_id:"-", app_id:"-", user_identifier:data.story, user_identifier_type:"custom", interaction_type:InteractionType.CALL,
       input_sample_rate:16000, output_sample_rate:22050, agent_variables:data.live.variables, initial_language_name:data.live.language, initial_bot_message:data.question },
     transcriptCallback:async message => {
@@ -192,14 +204,11 @@ async function liveTalk(data, usual) {
       said = `${said} ${words}`.trim();
       asked.textContent = said;
     },
-    stateCallback:state => {
-      phone.dataset.turn = state;
-      if (state === "listening") record(); else if (state === "speaking" && recorder) latest = clip();   // the words may arrive a moment later
-    },
+    eventCallback:async event => { if (/user_interrupt/.test(event.type)) quietAt = 0; },
     endCallback:async () => end(),
   });
-  await agent.start();
-  if (!await agent.waitForConnect(12)) { over = true; agent.stop().catch(() => {}); throw new Error("The conversation didn't connect."); }
+  try { await agent.start(); } catch (error) { over = true; clearInterval(watch); throw error; }
+  if (!await agent.waitForConnect(12)) { over = true; clearInterval(watch); agent.stop().catch(() => {}); throw new Error("The conversation didn't connect."); }
   timer = setTimeout(end, 6 * 60 * 1000);
   return { end };
 }
