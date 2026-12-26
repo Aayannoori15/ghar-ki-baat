@@ -595,6 +595,7 @@ def test_a_live_conversation_is_kept_as_it_happens(family, monkeypatch):
         "we had a mango tree", "I miss her", "Boil the milk, then add rice and stir."] and story["tender"]
     assert len(story["turns"][2]["clips"]) == 3
     assert web.same_start("दूध धीमी आंच पर उबालो।", "दूध धीमी आंच पर उबालो, फिर चावल डालो।") and not web.same_start("हाँ", "नहीं")
+    assert web.same_start("मेरी माँ अब नहीं रही।", "मेरी माँ अब नहीं रहीं। उनकी याद आती है।")
     assert story["turns"][0]["clips"] and [browser.get(address).status_code] == [404]
 
 

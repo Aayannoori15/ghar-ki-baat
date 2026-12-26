@@ -302,6 +302,8 @@ def live_address(key, _):
 def same_start(before, now):
     """Whether what was heard now is the earlier answer, continued."""
     before, now = (re.sub(r"[।॥.,!?;:…\"'“”‘’-]+", " ", words).split() for words in (before, now))
+    if len(before) > 3:
+        before = before[:-1]   # the last word is often corrected once more is heard
     return len(now) >= len(before) > 0 and now[:len(before)] == before
 
 
