@@ -571,7 +571,7 @@ def test_the_permission_question_exists_in_every_language():
 def test_a_live_conversation_is_kept_as_it_happens(family, monkeypatch):
     browser, book, sit = family
     assert b'id="chat"' not in browser.get(f"/sit/{sit}").data   # no Voice Agent, no button
-    for name in ("ORG", "WORKSPACE", "APP"):
+    for name in ("ORG", "WORKSPACE", "APP", "KEY"):
         monkeypatch.setenv(f"SARVAM_AGENT_{name}", name.lower())
     monkeypatch.setattr(sarvam, "live_address", lambda: {"url": "wss://x", "reference_id": "r"})
     monkeypatch.setattr(sarvam, "notice", lambda heard: {"tender": "miss" in heard, "stop": False})
@@ -594,7 +594,7 @@ def test_a_live_conversation_is_kept_as_it_happens(family, monkeypatch):
 
 def test_live_conversations_have_a_daily_limit(family, monkeypatch):
     browser, _, sit = family
-    for name in ("ORG", "WORKSPACE", "APP"):
+    for name in ("ORG", "WORKSPACE", "APP", "KEY"):
         monkeypatch.setenv(f"SARVAM_AGENT_{name}", name.lower())
     monkeypatch.setattr(sarvam, "live_address", lambda: {"url": "wss://x", "reference_id": "r"})
     monkeypatch.setattr(web, "LIVE_LIMIT", 10**9)

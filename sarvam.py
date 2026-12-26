@@ -105,15 +105,15 @@ def speak(text, language, gender="Female"):
 
 def agent():
     """Where our Voice Agent lives, or None if this copy of the app has none."""
-    places = {name: os.environ.get(f"SARVAM_AGENT_{name.upper()}", "").strip() for name in ("org", "workspace", "app")}
+    places = {name: os.environ.get(f"SARVAM_AGENT_{name.upper()}", "").strip() for name in ("org", "workspace", "app", "key")}
     return places if all(places.values()) else None
 
 
 def live_address():
     """Ask Sarvam for a signed, single-use address where the browser can talk to the Voice Agent."""
-    key = os.environ.get("SARVAM_AGENT_KEY", "").strip() or os.environ["SARVAM_API_KEY"].strip()
-    reply = httpx.get("https://apps.sarvam.ai/api/app-runtime/orgs/{org}/workspaces/{workspace}/apps/{app}/url".format(**agent()),
-                      params={"interaction_type": "call"}, headers={"X-API-Key": key}, timeout=15)
+    ours = agent()   # Voice Agents has a key of its own
+    reply = httpx.get("https://apps.sarvam.ai/api/app-runtime/orgs/{org}/workspaces/{workspace}/apps/{app}/url".format(**ours),
+                      params={"interaction_type": "call"}, headers={"X-API-Key": ours["key"]}, timeout=15)
     if reply.is_error:
         log.warning("Voice Agent refused: %s %s", reply.status_code, reply.text[:300])
     reply.raise_for_status()

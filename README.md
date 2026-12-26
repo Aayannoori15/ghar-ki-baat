@@ -86,8 +86,7 @@ Tests: `.venv/bin/pip install pytest`, then `SARVAM_API_KEY=test .venv/bin/pytho
 | `SARVAM_API_KEY` | Yes | Your Sarvam key |
 | `DATABASE_URL` | Yes, when hosted | Postgres address, or only its password if `PGHOST`, `PGUSER` and `PGDATABASE` are set. Without it, letters go in a local file that many hosts erase on restart |
 | `FRONTEND_URL` | No | Address of the always-on front pages, below |
-| `SARVAM_AGENT_ORG`, `SARVAM_AGENT_WORKSPACE`, `SARVAM_AGENT_APP` | No | Your Voice Agent, for live conversations. Without them the button is hidden |
-| `SARVAM_AGENT_KEY` | No | A separate Voice Agents key, if your Sarvam key does not cover them |
+| `SARVAM_AGENT_ORG`, `SARVAM_AGENT_WORKSPACE`, `SARVAM_AGENT_APP`, `SARVAM_AGENT_KEY` | No | Your Voice Agent and its own key, for live conversations. Without all four the button is hidden |
 | `LIVE_DAILY_LIMIT` | No | Live conversations a day (20) |
 | `FAMILY_DAILY_LIMIT`, `TOTAL_DAILY_LIMIT` | No | Paid actions per day (80 and 250) |
 
