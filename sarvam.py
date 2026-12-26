@@ -482,6 +482,19 @@ def best_line(lines, story, language):
     return lines[scores.index(max(scores))] if max(scores) > 0.4 else ""
 
 
+def name_in(language, name):
+    """The name as it is written in their language, so Dadi stays Dadi and never becomes Dada."""
+    if language == "en-IN" or not name.isascii():
+        return name
+    try:
+        written = client().text.transliterate(
+            input=name, source_language_code="en-IN", target_language_code=language).transliterated_text.strip()
+        return written if written and in_script(written, language) else name
+    except (ApiError, httpx.HTTPError, AttributeError) as error:
+        log.warning("Name not written in %s: %r", language, error)
+        return name
+
+
 def line_to_say(family, letter, turns=()):
     """One line, in the grandparent's language, for the grandchild to open their next call with."""
     source, target = family["elder_lang"], family["asker_lang"]
@@ -489,10 +502,11 @@ def line_to_say(family, letter, turns=()):
     if letter:
         language, elder, asker = LANGUAGES[source][1], family["elder"], family["asker"]
         story = "\n".join(turn["heard"] for turn in turns) or letter["story"]
+        called = name_in(source, elder)
         prompt = (
             f"{asker} is about to phone {elder}, {RELATIONS[family.get('relation') or 'grandparent'][1]}, who told this "
             f"story about their own past. Write what {asker} says first, in simple spoken {language}, in its native "
-            f"script, at most 14 words. Address them as {elder}. Name one real thing from the story, using the same word "
+            f"script, at most 14 words. Address them as {called}, spelled exactly like that. Name one real thing from the story, using the same word "
             f"they used for it, and say that {asker} loved hearing about it, or ask what happened next. In English it "
             "would sound like: Dadi, I loved the story of Savitri in the mango tree! "
             f"{asker} was not there, so never say \"we\" or ask them to remember something together. "
@@ -507,11 +521,12 @@ def line_to_say(family, letter, turns=()):
                 return ""
         with ThreadPoolExecutor(3) as pool:
             tries = list(pool.map(attempt, ("sarvam-105b", "sarvam-105b", "sarvam-105b-conversations")))
-        words = best_line([line for line in dict.fromkeys(tries) if line], story, language)
+        lines = [line for line in dict.fromkeys(tries) if line]
+        words = best_line([line for line in lines if called in line] or lines, story, language)
     words = words or translate(FIRST_LINE.format(elder=family["elder"]), "en-IN", source)
     line = {"words": words, "sounds": "", "meaning": "", "audio": speak(words, source, family.get("asker_gender"))}
     if source != target:
-        line["meaning"] = translate(words, source, target)
+        line["meaning"] = meaning_of(words, source, target)
         if source != "en-IN":
             line["sounds"] = client().text.transliterate(
                 input=words, source_language_code=source, target_language_code="en-IN").transliterated_text

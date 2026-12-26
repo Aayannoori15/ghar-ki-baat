@@ -509,3 +509,17 @@ def test_a_changed_amount_is_written_again(monkeypatch):
     made = sarvam.frame_recipe({"elder": "Dadi", "elder_lang": "hi-IN", "asker_lang": "en-IN"},
                                [{"question": "q", "heard": "आधी मुट्ठी चावल"}], "Kheer")
     assert made["ingredients"][0] == "half a fist of rice"
+
+
+def test_the_call_line_uses_the_name_they_are_called_by(monkeypatch):
+    lines = iter(["दादा, खीर की बात अच्छी लगी!", "दादी, खीर की बात अच्छी लगी!", "दादा, आगे क्या हुआ?"])
+    monkeypatch.setattr(sarvam, "name_in", lambda language, name: "दादी")
+    monkeypatch.setattr(sarvam, "ask_model", lambda *a, **k: next(lines))
+    monkeypatch.setattr(sarvam, "best_line", lambda lines, story, language: lines[0])
+    monkeypatch.setattr(sarvam, "speak", lambda *a: "")
+    monkeypatch.setattr(sarvam, "client", lambda: type("C", (), {"text": type("T", (), {"transliterate": staticmethod(
+        lambda **k: type("R", (), {"transliterated_text": "x"}))})})())
+    monkeypatch.setattr(sarvam, "meaning_of", lambda text, source, target: text)
+    family = {"elder": "Dadi", "asker": "Aayan", "elder_lang": "hi-IN", "asker_lang": "en-IN"}
+    made = sarvam.line_to_say(family, {"story": "s"}, [{"heard": "खीर"}])
+    assert made["words"].startswith("दादी")
