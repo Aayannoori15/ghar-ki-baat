@@ -199,7 +199,11 @@ async function liveTalk(data, usual) {
     transcriptCallback:async message => {
       const words = (message.content || "").trim();
       if (!words) return;
-      if (message.role === "user") { heard += ` ${words}`; return; }
+      if (message.role === "user") {   // after a pause the whole answer comes again, longer
+        const plain = text => text.replace(/[।॥.,!?;:…"'“”‘’\s-]+/g, " ").trim().split(" "), before = plain(heard).slice(0, -1);
+        heard = before.length > 2 && plain(words).slice(0, before.length).join(" ") === before.join(" ") ? words : `${heard} ${words}`.trim();
+        return;
+      }
       keep();
       said = `${said} ${words}`.trim();
       asked.textContent = said;
