@@ -52,6 +52,7 @@ The app never makes the call or speaks for you. It gives you something to say.
 | Document AI | Reads old letters and handwritten recipes |
 | Dictate | Writes down spoken diary and call notes |
 | Content Studio (instant voice cloning) | Tells a story again in another language, in their own voice, once they have said yes |
+| Voice Agents | Holds a live conversation with the grandparent on their page: one tap, then they just talk |
 | Token Factory (`gemma4`) | Looks at an old photo and suggests a question about it |
 
 Languages: Hindi, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu.
@@ -85,6 +86,9 @@ Tests: `.venv/bin/pip install pytest`, then `SARVAM_API_KEY=test .venv/bin/pytho
 | `SARVAM_API_KEY` | Yes | Your Sarvam key |
 | `DATABASE_URL` | Yes, when hosted | Postgres address, or only its password if `PGHOST`, `PGUSER` and `PGDATABASE` are set. Without it, letters go in a local file that many hosts erase on restart |
 | `FRONTEND_URL` | No | Address of the always-on front pages, below |
+| `SARVAM_AGENT_ORG`, `SARVAM_AGENT_WORKSPACE`, `SARVAM_AGENT_APP` | No | Your Voice Agent, for live conversations. Without them the button is hidden |
+| `SARVAM_AGENT_KEY` | No | A separate Voice Agents key, if your Sarvam key does not cover them |
+| `LIVE_DAILY_LIMIT` | No | Live conversations a day (20) |
 | `FAMILY_DAILY_LIMIT`, `TOTAL_DAILY_LIMIT` | No | Paid actions per day (80 and 250) |
 
 The front page and the "door" that links go through can live on a free static site, which never sleeps. The door waits, in the grandparent's language, while the app wakes up. Build command: `pip install jinja2 && python build_site.py`, publish folder: `site`, and set `BACKEND_URL` to the app's address.

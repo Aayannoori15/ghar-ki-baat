@@ -217,6 +217,7 @@ def sit(key):
     with database() as db:
         unsent = len(unsent_moments(db, family, "elder"))
     return render_template("sit.html", family=family, words=WORDS[family["elder_lang"]], unsent=unsent,
+                           live=bool(sarvam.agent()),
                            ask_voice=family["voice_ok"] == "asked",
                            name=NAMES[family["elder_lang"]])
 
@@ -256,7 +257,7 @@ def begin(key):
                                   parts + [(question, "Female")])
     photo = url_for("sit_photo", key=key, photo_id=story["photo_id"]) if story and story.get("photo_id") else None
     reply = jsonify(before=before, audio=audio, question=question, photo=photo, story=story["id"] if story else None,
-                    done=not story, text=question)
+                    done=not story, text=question, live=live_setup(family, story) if story else None)
     with database() as db:  # only once the speech is ready to play
         db.run("UPDATE families SET greeted=1 WHERE id=?", family["id"])
         if story:
@@ -264,6 +265,58 @@ def begin(key):
         for message in messages:
             db.run("UPDATE messages SET played=1 WHERE id=?", message["id"])
     return reply
+
+
+# ---- A live conversation, held by a Sarvam Voice Agent. They tap once and talk, with no button between answers. ----
+
+LIVE_LIMIT = int(os.environ.get("LIVE_DAILY_LIMIT", 20))   # conversations a day for everyone, at up to six minutes each
+LIVE_TURNS = 12
+
+
+def live_setup(family, story):
+    """What the agent needs to know before it says hello."""
+    if not sarvam.agent():
+        return None
+    peer = group_of(family) == "peer"
+    return {"language": LANGUAGES[family["elder_lang"]][1], "variables": {
+        "elder": sarvam.name_in(family["elder_lang"], family["elder"]),
+        "asker": sarvam.name_in(family["elder_lang"], family["asker"]),
+        "relation": RELATIONS[family["relation"] or "grandparent"][2], "question": story["ask_now"],
+        "manner": "Use the warm, informal form used between friends" if peer else "Use the respectful form of address",
+        "recipe": "yes" if story["kind"] == "recipe" else "no"}}
+
+
+@app.get("/api/sit/<key>/live/<path:_>")
+def live_address(key, _):
+    """A one-time address for the conversation. The page asks here, so Sarvam's key never leaves the server."""
+    family = find_family(key, "sit")
+    with database() as db:
+        talking = db.one("SELECT id FROM stories WHERE family_id=? AND status='talking'", family["id"])
+        if not talking or not sarvam.agent():
+            abort(404)
+        if db.count_use(f"live {family['id']}") > 6 or db.count_use("live everyone") > LIVE_LIMIT:
+            raise Problem("That's all for today. Please come back tomorrow.", 429)
+    return jsonify(sarvam.live_address())
+
+
+@app.post("/api/sit/<key>/live-turn")
+def live_turn(key):
+    """Keep one answer from the conversation as soon as it is given, so nothing is lost if the page closes."""
+    family = find_family(key, "sit")
+    story = find_talking(family, request.form.get("story"))
+    heard, question = clean(request.form.get("heard"), 4000), clean(request.form.get("question"), 600)
+    if not heard:
+        return jsonify(ok=False)
+    clips = uploaded_clips() if request.files.getlist("audio") else []
+    with database() as db:
+        if db.one("SELECT count(*) AS n FROM turns WHERE story_id=?", story["id"])["n"] >= LIVE_TURNS:
+            return jsonify(ok=False)
+        turn = db.add("turns", story_id=story["id"], question=question or story["ask_now"], heard=heard, created=time.time())
+        keep_clips(db, turn["id"], clips)
+    if sarvam.notice(heard)["tender"]:
+        with database() as db:
+            db.set_story(story["id"], tender=1)
+    return jsonify(ok=True)
 
 
 def uploaded_clips():
@@ -861,7 +914,8 @@ def answer_about_voice(key):
     reply = request.form.get("answer")
     if reply not in ("yes", "no"):
         spend(family)
-        return say(family, in_their_words(family, VOICE_ASK))
+        names = {side: sarvam.name_in(family["elder_lang"], family[side]) for side in ("elder", "asker")}
+        return say(family, VOICE_ASK[family["elder_lang"]].format(**names))
     with database() as db:
         db.run("UPDATE families SET voice_ok=? WHERE id=? AND voice_ok='asked'", reply, family["id"])
     return jsonify(ok=True)

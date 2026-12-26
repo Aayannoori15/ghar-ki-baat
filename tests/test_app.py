@@ -23,6 +23,7 @@ def family(monkeypatch):
     monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: text)
     monkeypatch.setattr(sarvam, "meaning_of", lambda text, source, target: text)
     monkeypatch.setattr(sarvam, "phrase_question", lambda family, question, source: question)
+    monkeypatch.setattr(sarvam, "name_in", lambda language, name: name)
     monkeypatch.setattr(sarvam, "speak", lambda text, language, gender=None: f"{gender}:{text}")
     monkeypatch.setattr(sarvam, "follow_up", lambda family, turns, *rest: f"follow up {len(turns)}?")
     monkeypatch.setattr(sarvam, "notice", lambda heard: {"tender": False, "stop": False})
@@ -542,7 +543,7 @@ def test_a_voice_is_copied_only_after_they_say_yes(family, monkeypatch):
     assert ask().status_code == 403
     browser.post(f"/api/book/{book}/voice/ask")
     assert b'data-ask="voice"' in browser.get(f"/sit/{sit}").data
-    assert "copy" in browser.post(f"/api/sit/{sit}/voice").json["text"]
+    assert "आपकी आवाज़ की नकल" in browser.post(f"/api/sit/{sit}/voice").json["text"]
     browser.post(f"/api/sit/{sit}/voice", data={"answer": "yes"})
     assert ask(sample=None).json["audio"] == [] and ask(sample=b"other").status_code == 422
     assert ask().json == {"words": "S", "audio": ["mp3"]} == ask(sample=None).json and made == ["ta-IN"]
@@ -560,3 +561,43 @@ def test_no_means_no(family):
     browser.post(f"/api/book/{book}/voice/ask")   # asking again doesn't bring the question back
     assert browser.get(f"/api/book/{book}").json["voice"] == "no"
     assert b'data-ask="voice"' not in browser.get(f"/sit/{sit}").data
+
+
+def test_the_permission_question_exists_in_every_language():
+    assert set(web.VOICE_ASK) == set(web.LANGUAGES)
+    assert all("{elder}" in words and "{asker}" in words for words in web.VOICE_ASK.values())
+
+
+def test_a_live_conversation_is_kept_as_it_happens(family, monkeypatch):
+    browser, book, sit = family
+    assert b'id="chat"' not in browser.get(f"/sit/{sit}").data   # no Voice Agent, no button
+    for name in ("ORG", "WORKSPACE", "APP"):
+        monkeypatch.setenv(f"SARVAM_AGENT_{name}", name.lower())
+    monkeypatch.setattr(sarvam, "live_address", lambda: {"url": "wss://x", "reference_id": "r"})
+    monkeypatch.setattr(sarvam, "notice", lambda heard: {"tender": "miss" in heard, "stop": False})
+    address = f"/api/sit/{sit}/live/orgs/-/workspaces/-/apps/-/url"
+    assert b'id="chat"' in browser.get(f"/sit/{sit}").data
+    assert browser.get(address).status_code == 404   # only once a question is open
+    started = browser.post(f"/api/sit/{sit}/begin").json
+    assert started["live"]["language"] == "Hindi" and started["live"]["variables"]["question"] == started["question"]
+    assert browser.get(address).json["url"] == "wss://x"
+    for heard in ("we had a mango tree", "I miss her"):
+        kept = browser.post(f"/api/sit/{sit}/live-turn", data={
+            "story": started["story"], "question": "What then?", "heard": heard, "audio": (io.BytesIO(b"sound"), "a", "audio/webm")})
+        assert kept.json["ok"]
+    assert browser.post(f"/api/sit/{sit}/finish", data={"story": started["story"]}).json["done"]
+    browser.post(f"/api/sit/{sit}/letter/{started['story']}")
+    story = browser.get(f"/api/book/{book}").json["stories"][0]
+    assert [t["heard"] for t in story["turns"]] == ["we had a mango tree", "I miss her"] and story["tender"]
+    assert story["turns"][0]["clips"] and [browser.get(address).status_code] == [404]
+
+
+def test_live_conversations_have_a_daily_limit(family, monkeypatch):
+    browser, _, sit = family
+    for name in ("ORG", "WORKSPACE", "APP"):
+        monkeypatch.setenv(f"SARVAM_AGENT_{name}", name.lower())
+    monkeypatch.setattr(sarvam, "live_address", lambda: {"url": "wss://x", "reference_id": "r"})
+    monkeypatch.setattr(web, "LIVE_LIMIT", 10**9)
+    browser.post(f"/api/sit/{sit}/begin")
+    address = f"/api/sit/{sit}/live/orgs/-/workspaces/-/apps/-/url"
+    assert [browser.get(address).status_code for _ in range(7)] == [200] * 6 + [429]

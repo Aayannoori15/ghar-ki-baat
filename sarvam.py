@@ -103,6 +103,23 @@ def speak(text, language, gender="Female"):
     ).audios[0]
 
 
+def agent():
+    """Where our Voice Agent lives, or None if this copy of the app has none."""
+    places = {name: os.environ.get(f"SARVAM_AGENT_{name.upper()}", "").strip() for name in ("org", "workspace", "app")}
+    return places if all(places.values()) else None
+
+
+def live_address():
+    """Ask Sarvam for a signed, single-use address where the browser can talk to the Voice Agent."""
+    key = os.environ.get("SARVAM_AGENT_KEY", "").strip() or os.environ["SARVAM_API_KEY"].strip()
+    reply = httpx.get("https://apps.sarvam.ai/api/app-runtime/orgs/{org}/workspaces/{workspace}/apps/{app}/url".format(**agent()),
+                      params={"interaction_type": "call"}, headers={"X-API-Key": key}, timeout=15)
+    if reply.is_error:
+        log.warning("Voice Agent refused: %s %s", reply.status_code, reply.text[:300])
+    reply.raise_for_status()
+    return {name: reply.json()[name] for name in ("url", "reference_id")}
+
+
 def in_their_voice(text, language, sample):
     """Speak text in the voice heard in a short WAV sample (Content Studio's instant voice cloning).
     The sample goes with each request, so no copy of the voice is ever saved. Returns a list of base64 MP3s."""

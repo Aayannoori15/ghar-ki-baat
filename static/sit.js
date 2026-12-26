@@ -7,6 +7,7 @@ const myDay = document.getElementById("myday");
 const more = document.getElementById("more");
 const yes = document.getElementById("yes");
 const no = document.getElementById("no");
+const chat = document.getElementById("chat");   // only when a Voice Agent is set up
 const asked = document.getElementById("asked");
 const photo = document.getElementById("photo");
 const ring = document.getElementById("ring");
@@ -32,7 +33,8 @@ for (let i = 0; i < 10; i++) {
 function show(state) {
   phone.dataset.state = state;
   mainButton.textContent = { start:WORDS.listen, waiting:WORDS.wait, playing:WORDS.speak,
-    ready:WORDS.speak, recording:WORDS.done, kept:WORDS.send, consent:WORDS.again }[state];
+    ready:WORDS.speak, recording:WORDS.done, kept:WORDS.send, consent:WORDS.again, live:WORDS.finish }[state];
+  if (chat) chat.hidden = state !== "start";
   yes.hidden = no.hidden = state !== "consent";
   mainButton.disabled = state === "waiting";
   again.hidden = state !== "ready";
@@ -111,6 +113,97 @@ async function answerAboutVoice(answer) {
 }
 yes.onclick = () => answerAboutVoice("yes");
 no.onclick = () => answerAboutVoice("no");
+
+// A live conversation with Sarvam's Voice Agent: one tap, then they just talk. Each answer is kept as it is given.
+let talk = null;
+async function converse() {
+  telling = false;
+  show("waiting"); wake();
+  let data;
+  try {
+    if (phone.dataset.ask) return await askAboutVoice();
+    await openMicrophone();
+    data = await post("/begin");
+    if (data.done) return finished(data);
+  } catch (error) { return failed(error, "start"); }
+  // If the conversation can't start, the usual way of answering still works.
+  if (!data.live) return askQuestion(data);
+  const hello = { ...data, audio:null };
+  asked.textContent = data.question;
+  if ("photo" in data) showPhoto(data.photo);
+  story = data.story;
+  if (data.before?.length) { show("playing"); await new Promise(done => play(hello, done)); show("waiting"); }
+  const usual = () => { talk = null; askQuestion({ ...data, before:[] }); };
+  try { talk = await liveTalk(data, usual); show("live"); } catch (error) { console.warn(error); talk = null; usual(); }
+}
+async function liveTalk(data, usual) {
+  const { ConversationAgent, BrowserAudioInterface, InteractionType } = await import(LIVE);
+  const sent = [];
+  let said = "", heard = "", recorder = null, pieces = [], latest = null, over = false, timer = null, saved = 0;
+  const type = ["audio/webm", "audio/mp4"].find(t => MediaRecorder.isTypeSupported(t));
+  const record = () => {
+    if (over || recorder) return;
+    const mine = recorder = new MediaRecorder(microphone, { mimeType:type, audioBitsPerSecond:32000 });
+    pieces = []; const own = pieces;
+    mine.ondataavailable = e => own.push(e.data);
+    mine.start();
+  };
+  const clip = () => new Promise(done => {
+    const mine = recorder, own = pieces;
+    recorder = null;
+    if (!mine) return done(null);
+    mine.onstop = () => done(new Blob(own, { type:mine.mimeType }));
+    mine.stop();
+  });
+  // Once the agent answers, what they said is complete: keep it with the question it answers.
+  const keep = () => {
+    if (!heard.trim()) return;
+    const question = said, words = heard.trim(), sound = recorder ? clip() : latest;
+    said = heard = ""; latest = null;
+    sent.push(Promise.resolve(sound).then(audio => {
+      const form = new FormData();
+      form.append("story", data.story); form.append("question", question); form.append("heard", words);
+      if (audio?.size) form.append("audio", audio, "answer");
+      return post("/live-turn", form).then(r => { if (r.ok) saved++; }, () => {});
+    }));
+  };
+  const end = async () => {
+    if (over) return;
+    over = true; clearTimeout(timer);
+    show("waiting");
+    keep(); if (recorder) clip();
+    agent.stop().catch(() => {});
+    await Promise.all(sent);
+    talk = null;
+    if (!saved) return usual();
+    const form = new FormData();
+    form.append("story", data.story);
+    try { next(await post("/finish", form)); } catch (error) { failed(error, "start"); }
+  };
+  const agent = new ConversationAgent({
+    apiKey:"", baseUrl:`${location.origin}${api}/live/`, audioInterface:new BrowserAudioInterface(),
+    config:{ org_id:"-", workspace_id:"-", app_id:"-", user_identifier:data.story, user_identifier_type:"custom", interaction_type:InteractionType.CALL,
+      input_sample_rate:16000, output_sample_rate:22050, agent_variables:data.live.variables, initial_language_name:data.live.language, initial_bot_message:data.question },
+    transcriptCallback:async message => {
+      const words = (message.content || "").trim();
+      if (!words) return;
+      if (message.role === "user") { heard += ` ${words}`; return; }
+      keep();
+      said = `${said} ${words}`.trim();
+      asked.textContent = said;
+    },
+    stateCallback:state => {
+      phone.dataset.turn = state;
+      if (state === "listening") record(); else if (state === "speaking" && recorder) latest = clip();   // the words may arrive a moment later
+    },
+    endCallback:async () => end(),
+  });
+  await agent.start();
+  if (!await agent.waitForConnect(12)) { over = true; agent.stop().catch(() => {}); throw new Error("The conversation didn't connect."); }
+  timer = setTimeout(end, 6 * 60 * 1000);
+  return { end };
+}
+if (chat) chat.onclick = converse;
 
 async function openMicrophone() {
   if (!microphone || !microphone.getTracks().every(t => t.readyState === "live"))
@@ -208,7 +301,7 @@ function failed(error, state) {
   show(state);
 }
 
-mainButton.onclick = () => ({ start:begin, playing:record, ready:record, recording:stop, kept:sendDay, consent:() => play(last, () => {}) })[phone.dataset.state]?.();
+mainButton.onclick = () => ({ start:begin, playing:record, ready:record, recording:stop, kept:sendDay, consent:() => play(last, () => {}), live:() => talk?.end() })[phone.dataset.state]?.();
 again.onclick = () => { show("playing"); play(last, () => phone.dataset.state === "playing" && show("ready")); };
 finishButton.onclick = finish;
 // If something is already kept, offer to send it or add to it rather than starting to record.

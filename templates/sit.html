@@ -16,10 +16,12 @@
     <button id="no" type="button" hidden>{{ words.no }}</button>
     <button id="again" type="button" hidden>{{ words.again }}</button>
     <button id="finish" type="button" hidden>{{ words.finish }}</button>
-    <button id="myday" type="button">{{ words.my_day }}</button>
+    {% if live %}<button id="chat" type="button">{{ words.chat }}</button>
+    {% endif %}<button id="myday" type="button">{{ words.my_day }}</button>
     <button id="more" type="button" hidden>{{ words.more }}</button>
   </div>
 </main>
 <script>const WORDS = {{ words | tojson }};</script>
-<script src="{{ url_for('static', filename='sit.js') }}"></script>
+{% if live %}<script>const LIVE = "{{ url_for('static', filename='voice-agent.js') }}";</script>
+{% endif %}<script src="{{ url_for('static', filename='sit.js') }}"></script>
 {% endblock %}
