@@ -2,7 +2,7 @@
 {% block title %}{{ name }}{% endblock %}
 {% block color %}#a5161f{% endblock %}
 {% block body %}
-<main class="callscreen" id="phone" lang="{{ family.elder_lang }}" data-state="start" data-key="{{ request.view_args.key }}" data-unsent="{{ unsent }}">
+<main class="callscreen" id="phone" lang="{{ family.elder_lang }}" data-state="start" data-key="{{ request.view_args.key }}" data-unsent="{{ unsent }}"{% if ask_voice %} data-ask="voice"{% endif %}>
   <div class="asking"><img id="photo" alt="" hidden><p class="asked" id="asked" aria-live="polite">{{ family.asker }}</p></div>
   <div class="dial">
     <svg viewBox="0 0 400 400" aria-hidden="true">
@@ -12,6 +12,8 @@
     <button id="main" type="button">{{ words.listen }}</button>
   </div>
   <div class="keys">
+    <button id="yes" type="button" hidden>{{ words.yes }}</button>
+    <button id="no" type="button" hidden>{{ words.no }}</button>
     <button id="again" type="button" hidden>{{ words.again }}</button>
     <button id="finish" type="button" hidden>{{ words.finish }}</button>
     <button id="myday" type="button">{{ words.my_day }}</button>

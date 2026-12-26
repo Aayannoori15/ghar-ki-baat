@@ -17,7 +17,7 @@ import film
 import sarvam
 from content import (DAY_SAVED, DAY_SENT, EXAMPLE, GREETING, INVITE, LANGUAGES, NAMES, PHOTO_QUESTION, RECIPE_ASK,
                      RECIPE_CHOICE, RECIPE_QUESTION, RELATIONS, ROOM_OF, ROOMS, THANKS, THINGS, WORDS, house_words,
-                     questions_in_turn)
+                     questions_in_turn, VOICE_ASK)
 from store import create_tables, database, read_letter
 
 sarvam.load_env()
@@ -217,6 +217,7 @@ def sit(key):
     with database() as db:
         unsent = len(unsent_moments(db, family, "elder"))
     return render_template("sit.html", family=family, words=WORDS[family["elder_lang"]], unsent=unsent,
+                           ask_voice=family["voice_ok"] == "asked",
                            name=NAMES[family["elder_lang"]])
 
 
@@ -464,7 +465,7 @@ def read_book(key):
         paper["photo"] = url_for("book_photo", key=key, photo_id=paper.pop("photo_id"))
         paper["recipe"] = json.loads(paper["recipe"]) if paper["recipe"] else None
         paper.pop("job_id")
-    return jsonify(people=people, calls=calls, days=days, papers=papers, unplayed=unplayed,
+    return jsonify(voice=family["voice_ok"], people=people, calls=calls, days=days, papers=papers, unplayed=unplayed,
                    moments=[{k: m[k] for k in ("id", "words", "at")} for m in moments
                             if m["side"] == "asker" and not m["day_id"]], stories=[{
         "parent": s["parent_id"], "kind": s["kind"], "dish": s["dish"], "tender": bool(s["tender"]),
@@ -829,6 +830,73 @@ def make_film(key, story_id):
     return jsonify(made)
 
 
+# ---- The same story in another language, still in their voice. Only after they have said yes themselves. ----
+
+VOICE_SAMPLE_BYTES = 1_500_000   # Sarvam takes up to 15 seconds; the page sends about 12
+
+
+@app.post("/api/book/<key>/voice/ask")
+def ask_for_voice(key):
+    """Put the question to them the next time they open their link."""
+    family = find_family(key, "book")
+    with database() as db:
+        db.run("UPDATE families SET voice_ok='asked' WHERE id=? AND voice_ok IS NULL", family["id"])
+    return jsonify(ok=True)
+
+
+@app.post("/api/book/<key>/voice/stop")
+def stop_voice(key):
+    """Take the permission back, and remove everything made with it."""
+    family = find_family(key, "book")
+    with database() as db:
+        db.run("UPDATE families SET voice_ok=NULL WHERE id=?", family["id"])
+        db.run("DELETE FROM spoken_lines WHERE family_id=? AND id LIKE ?", family["id"], "% voice %")
+    return jsonify(ok=True)
+
+
+@app.post("/api/sit/<key>/voice")
+def answer_about_voice(key):
+    """Without an answer, ask them out loud. With one, keep it."""
+    family = find_family(key, "sit")
+    reply = request.form.get("answer")
+    if reply not in ("yes", "no"):
+        spend(family)
+        return say(family, in_their_words(family, VOICE_ASK))
+    with database() as db:
+        db.run("UPDATE families SET voice_ok=? WHERE id=? AND voice_ok='asked'", reply, family["id"])
+    return jsonify(ok=True)
+
+
+@app.post("/api/book/<key>/voice/<story_id>")
+def story_in_their_voice(key, story_id):
+    family = find_family(key, "book")
+    language = request.form.get("language")
+    with database() as db:
+        story = db.one("SELECT * FROM stories WHERE id=? AND family_id=? AND status='done'", story_id, family["id"])
+    if not story or language not in LANGUAGES:
+        abort(404)
+    if family["voice_ok"] != "yes" or story["tender"]:
+        raise Problem(f"{family['elder']} hasn't said yes to this.", 403)
+    name = f"{family['id']} voice {story_id} {language}"
+    with database() as db:
+        saved = db.one("SELECT line FROM spoken_lines WHERE id=?", name)
+    if saved:
+        return jsonify(json.loads(saved["line"]))
+    upload = request.files.get("sample")
+    if not upload:   # nothing made yet: the page answers by sending a sample of the recording
+        return jsonify(words="", audio=[])
+    sample = upload.read(VOICE_SAMPLE_BYTES + 1)
+    if len(sample) > VOICE_SAMPLE_BYTES or sample[:4] != b"RIFF":
+        raise Problem("That recording can't be used for this.")
+    spend(family)
+    words = sarvam.meaning_of(read_letter(story)["story"], family["asker_lang"], language)[:3000]
+    made = {"words": words, "audio": sarvam.in_their_voice(words, language, sample)}
+    with database() as db:
+        db.run("DELETE FROM spoken_lines WHERE id=?", name)
+        db.add("spoken_lines", id=name, family_id=family["id"], line=json.dumps(made, ensure_ascii=False))
+    return jsonify(made)
+
+
 @app.post("/api/book/<key>/call")
 def log_call(key):
     family = find_family(key, "book")
@@ -900,6 +968,7 @@ def delete(key, story_id):
             db.run("DELETE FROM people WHERE story_id=?", story_id)
             db.run("DELETE FROM spoken_lines WHERE id IN (?, ?)", f"{family['id']} {story_id}",
                    f"{family['id']} film {story_id}")
+            db.run("DELETE FROM spoken_lines WHERE family_id=? AND id LIKE ?", family["id"], f"% voice {story_id} %")
             db.run("DELETE FROM clips WHERE turn_id IN (SELECT id FROM turns WHERE story_id=?)", story_id)
             db.run("DELETE FROM turns WHERE story_id=?", story_id)
             db.run("DELETE FROM stories WHERE id=?", story_id)

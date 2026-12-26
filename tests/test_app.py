@@ -523,3 +523,40 @@ def test_the_call_line_uses_the_name_they_are_called_by(monkeypatch):
     family = {"elder": "Dadi", "asker": "Aayan", "elder_lang": "hi-IN", "asker_lang": "en-IN"}
     made = sarvam.line_to_say(family, {"story": "s"}, [{"heard": "खीर"}])
     assert made["words"].startswith("दादी")
+
+
+def test_a_voice_is_copied_only_after_they_say_yes(family, monkeypatch):
+    browser, book, sit = family
+    made = []
+    monkeypatch.setattr(sarvam, "in_their_voice", lambda text, language, sample: made.append(language) or ["mp3"])
+    story = browser.post(f"/api/sit/{sit}/begin").json["story"]
+    answer(browser, sit, story)
+    browser.post(f"/api/sit/{sit}/finish", data={"story": story})
+    browser.post(f"/api/book/{book}/letter/{story}")
+
+    def ask(sample=b"RIFFsound", **extra):
+        return browser.post(f"/api/book/{book}/voice/{story}", data={
+            "language": "ta-IN", **({"sample": (io.BytesIO(sample), "s.wav")} if sample else {}), **extra})
+    assert ask().status_code == 403
+    browser.post(f"/api/sit/{sit}/voice", data={"answer": "yes"})   # nobody asked, so nothing changes
+    assert ask().status_code == 403
+    browser.post(f"/api/book/{book}/voice/ask")
+    assert b'data-ask="voice"' in browser.get(f"/sit/{sit}").data
+    assert "copy" in browser.post(f"/api/sit/{sit}/voice").json["text"]
+    browser.post(f"/api/sit/{sit}/voice", data={"answer": "yes"})
+    assert ask(sample=None).json["audio"] == [] and ask(sample=b"other").status_code == 422
+    assert ask().json == {"words": "S", "audio": ["mp3"]} == ask(sample=None).json and made == ["ta-IN"]
+    browser.post(f"/api/book/{book}/voice/stop")
+    assert ask().status_code == 403
+    with web.database() as db:
+        assert not db.all("SELECT id FROM spoken_lines WHERE id LIKE '% voice %' AND family_id=?",
+                          web.find_family(book, "book")["id"])
+
+
+def test_no_means_no(family):
+    browser, book, sit = family
+    browser.post(f"/api/book/{book}/voice/ask")
+    browser.post(f"/api/sit/{sit}/voice", data={"answer": "no"})
+    browser.post(f"/api/book/{book}/voice/ask")   # asking again doesn't bring the question back
+    assert browser.get(f"/api/book/{book}").json["voice"] == "no"
+    assert b'data-ask="voice"' not in browser.get(f"/sit/{sit}").data

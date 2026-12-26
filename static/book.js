@@ -91,6 +91,7 @@ function drawLetter(story) {
     full.append(make("summary", "Everything that was said"));
     story.turns.forEach(t => { const turn = make("div", "", "turn"); turn.append(make("p", t.question), make("p", t.heard)); full.append(turn); });
     last.append(full);
+    if (!story.tender && !EXAMPLE) last.append(voiceBox(story));
     letter.append(last);
     if (ask_next) {
       const ask = make("div", "", "call");
@@ -130,6 +131,75 @@ function drawLetter(story) {
   under.append(remove);
   letter.append(under);
   return letter;
+}
+
+// ---- The same story in another language, still in their voice ----
+
+function voiceBox(story) {
+  const box = make("details", "", "voice"), inside = make("div", "", "composer");
+  box.append(make("summary", "Hear it in another language"), inside);
+  if (data.voice === "asked") inside.append(make("p", `Waiting for ${elder} to say yes. The question comes up when they next open their link.`));
+  else if (data.voice === "no") inside.append(make("p", `${elder} would rather not have their voice copied, so this is switched off.`));
+  else if (data.voice !== "yes") {
+    const ask = button(`Ask ${elder}`, "go", async () => {
+      ask.disabled = true;
+      try { await call("/voice/ask", new FormData()); tell(`${elder} will be asked when they next open their link.`); await load(true); }
+      catch (error) { tell(error.message, true); ask.disabled = false; }
+    });
+    inside.append(make("p", `You'll hear ${elder}'s own voice telling this story in the language you choose. A computer copies their voice for it, so they have to say yes first.`), ask);
+  } else {
+    const pick = field(inside, "select", "language", "Language", { id:`voice-${story.id}` }), result = make("div");
+    for (const code in HOUSE.languages) if (code !== HOUSE.theirLanguage) pick.add(new Option(HOUSE.languages[code], code));
+    if (pick.querySelector(`[value="${myLanguage}"]`)) pick.value = myLanguage;
+    const go = button("Hear it", "go", async () => {
+      go.disabled = pick.disabled = true; go.textContent = "Getting it ready…";
+      try {
+        const form = new FormData();
+        form.append("language", pick.value);
+        let made = await call(`/voice/${story.id}`, form);
+        if (!made.audio.length) {
+          form.append("sample", await voiceSample(story.turns.flatMap(t => t.clips)), "sample.wav");
+          made = await call(`/voice/${story.id}`, form);
+        }
+        const player = listenButton(made.audio.map(a => `data:audio/mpeg;base64,${a}`), `Play it in ${pick.selectedOptions[0].textContent}`), words = make("div");
+        made.words.split(/\n+/).filter(Boolean).forEach(p => words.append(make("p", p)));
+        words.lang = pick.value;
+        result.replaceChildren(player, words);
+        player.click();
+      } catch (error) { tell(error.message, true); }
+      go.disabled = pick.disabled = false; go.textContent = "Hear it";
+    });
+    const stop = sureButton("Stop using their voice", `Delete everything made with ${elder}'s voice, and switch this off?`, () => call("/voice/stop", new FormData()));
+    inside.append(go, result, make("p", `This is a computer copy of ${elder}'s voice. ${elder} said yes to it.`, "small-print"), stop);
+  }
+  return box;
+}
+// About twelve seconds of their recording, as a WAV, which is what the voice service reads.
+async function voiceSample(clips) {
+  const RATE = 22050, WANT = 12, parts = [];
+  let seconds = 0;
+  for (const address of clips) {
+    if (seconds >= WANT) break;
+    const context = new OfflineAudioContext(1, RATE, RATE);
+    const sound = await context.decodeAudioData(await (await fetch(address)).arrayBuffer());
+    const samples = trimQuiet(sound.getChannelData(0), RATE).slice(0, Math.round((WANT - seconds) * RATE));
+    parts.push(samples); seconds += samples.length / RATE;
+  }
+  if (seconds < 3) throw new Error("This recording is too short to copy the voice from. Try a longer story.");
+  const total = parts.reduce((n, p) => n + p.length, 0), view = new DataView(new ArrayBuffer(44 + total * 2));
+  const text = (at, words) => [...words].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF"); view.setUint32(4, 36 + total * 2, true); text(8, "WAVEfmt "); view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); view.setUint16(22, 1, true); view.setUint32(24, RATE, true); view.setUint32(28, RATE * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true); text(36, "data"); view.setUint32(40, total * 2, true);
+  let at = 44;
+  for (const part of parts) for (const v of part) { view.setInt16(at, Math.max(-1, Math.min(1, v)) * 32767, true); at += 2; }
+  return new Blob([view], { type:"audio/wav" });
+}
+function trimQuiet(samples, rate) {
+  const step = Math.round(rate / 20), loud = [];
+  for (let i = 0; i + step <= samples.length; i += step) loud.push(Math.max(...samples.subarray(i, i + step).map(Math.abs)) > .02);
+  const first = loud.indexOf(true), last = loud.lastIndexOf(true);
+  return first < 0 ? samples.subarray(0, 0) : samples.subarray(first * step, (last + 1) * step);
 }
 
 // ---- Rooms ----
@@ -725,7 +795,7 @@ open = fromAddress();
 
 async function load(force = true) {
   data = await call("");
-  const now = JSON.stringify([data.stories.map(s => [s.id, s.status]), data.people, data.calls, data.moments, data.days.map(d => d.id), data.papers.map(p => [p.id, p.status])]);
+  const now = JSON.stringify([data.stories.map(s => [s.id, s.status]), data.people, data.calls, data.moments, data.days.map(d => d.id), data.papers.map(p => [p.id, p.status]), data.voice]);
   drawHouse();
   if (now !== seen && (force || !seen)) { seen = now; drawPanel(); }
   // If the other phone closed before its letter was written, finish it from here.

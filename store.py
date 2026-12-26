@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS usage (name TEXT PRIMARY KEY, n INTEGER);
 NEW_COLUMNS = {
     "stories": {"room": "TEXT", "photo_id": "TEXT", "asked_on_call": "INTEGER DEFAULT 0", "parent_id": "TEXT",
                 "tender": "INTEGER DEFAULT 0", "kind": "TEXT", "dish": "TEXT"},
-    "families": {"relation": "TEXT DEFAULT 'grandparent'", "asker_gender": "TEXT", "invite": "TEXT"},
+    "families": {"relation": "TEXT DEFAULT 'grandparent'", "asker_gender": "TEXT", "invite": "TEXT", "voice_ok": "TEXT"},
 }
 # Story status: waiting -> talking -> told -> writing -> done
 

@@ -103,6 +103,24 @@ def speak(text, language, gender="Female"):
     ).audios[0]
 
 
+def in_their_voice(text, language, sample):
+    """Speak text in the voice heard in a short WAV sample (Content Studio's instant voice cloning).
+    The sample goes with each request, so no copy of the voice is ever saved. Returns a list of base64 MP3s."""
+    pieces = [""]
+    for sentence in re.split(r"(?<=[।.!?])\s+", text.strip()):
+        for part in (sentence[i:i + 900] for i in range(0, len(sentence), 900)):
+            if len(pieces[-1]) + len(part) > 900:
+                pieces.append("")
+            pieces[-1] = f"{pieces[-1]} {part}".strip()
+
+    def one(piece):
+        return client().voice_cloning.convert(
+            text=piece, ref_audio=("sample.wav", sample, "audio/wav"), language_code=language,
+            output_audio_codec="mp3", remove_background_noise=True).audio_b64
+    with ThreadPoolExecutor(3) as pool:
+        return list(pool.map(one, [piece for piece in pieces if piece]))
+
+
 def _transcript(turns):
     return "\n".join(f"Question: {t['question']}\nAnswer: {t['heard']}" for t in turns)
 

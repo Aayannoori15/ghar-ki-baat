@@ -51,6 +51,7 @@ The app never makes the call or speaks for you. It gives you something to say.
 | Prism (`sarvam-prism`) | Notices a painful memory or a wish to stop, so the app doesn't press |
 | Document AI | Reads old letters and handwritten recipes |
 | Dictate | Writes down spoken diary and call notes |
+| Content Studio (instant voice cloning) | Tells a story again in another language, in their own voice, once they have said yes |
 | Token Factory (`gemma4`) | Looks at an old photo and suggests a question about it |
 
 Languages: Hindi, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu.

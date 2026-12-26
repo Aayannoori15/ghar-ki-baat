@@ -5,6 +5,8 @@ const again = document.getElementById("again");
 const finishButton = document.getElementById("finish");
 const myDay = document.getElementById("myday");
 const more = document.getElementById("more");
+const yes = document.getElementById("yes");
+const no = document.getElementById("no");
 const asked = document.getElementById("asked");
 const photo = document.getElementById("photo");
 const ring = document.getElementById("ring");
@@ -30,7 +32,8 @@ for (let i = 0; i < 10; i++) {
 function show(state) {
   phone.dataset.state = state;
   mainButton.textContent = { start:WORDS.listen, waiting:WORDS.wait, playing:WORDS.speak,
-    ready:WORDS.speak, recording:WORDS.done, kept:WORDS.send }[state];
+    ready:WORDS.speak, recording:WORDS.done, kept:WORDS.send, consent:WORDS.again }[state];
+  yes.hidden = no.hidden = state !== "consent";
   mainButton.disabled = state === "waiting";
   again.hidden = state !== "ready";
   finishButton.hidden = state !== "ready" || !answered;
@@ -84,11 +87,30 @@ async function begin() {
   telling = false;
   show("waiting"); wake();
   try {
+    if (phone.dataset.ask) return await askAboutVoice();
     await openMicrophone();
     const data = await post("/begin");
     if (data.done) finished(data); else askQuestion(data);
   } catch (error) { failed(error, "start"); }
 }
+
+// The family would like to use a copy of their voice. They decide, before anything else.
+async function askAboutVoice() {
+  const data = await post("/voice", new FormData());
+  last = { audio:data.audio };
+  asked.textContent = data.text;
+  show("consent");
+  play(last, () => {});
+}
+async function answerAboutVoice(answer) {
+  player.pause(); show("waiting");
+  const form = new FormData();
+  form.append("answer", answer);
+  try { await post("/voice", form); delete phone.dataset.ask; } catch (error) { return failed(error, "consent"); }
+  begin();
+}
+yes.onclick = () => answerAboutVoice("yes");
+no.onclick = () => answerAboutVoice("no");
 
 async function openMicrophone() {
   if (!microphone || !microphone.getTracks().every(t => t.readyState === "live"))
@@ -186,7 +208,7 @@ function failed(error, state) {
   show(state);
 }
 
-mainButton.onclick = () => ({ start:begin, playing:record, ready:record, recording:stop, kept:sendDay })[phone.dataset.state]?.();
+mainButton.onclick = () => ({ start:begin, playing:record, ready:record, recording:stop, kept:sendDay, consent:() => play(last, () => {}) })[phone.dataset.state]?.();
 again.onclick = () => { show("playing"); play(last, () => phone.dataset.state === "playing" && show("ready")); };
 finishButton.onclick = finish;
 // If something is already kept, offer to send it or add to it rather than starting to record.
