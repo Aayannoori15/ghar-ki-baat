@@ -189,7 +189,7 @@ async function liveTalk(data, usual) {
   const watch = setInterval(() => {
     if (over) return;
     const speaking = performance.now() < quietAt;
-    phone.dataset.turn = speaking ? "speaking" : "listening";
+    phone.dataset.turn = performance.now() < quietAt + 600 ? "speaking" : "listening";   // steady through short breaths
     if (!speaking) record(); else if (recorder) latest = clip();   // the words may arrive a moment later
   }, 150);
   const agent = new ConversationAgent({
