@@ -1,0 +1,27 @@
+# The app and its database, side by side in the same region. Render fills in the database address itself,
+# so it never has to be copied by hand. SARVAM_API_KEY is set in the dashboard and stays there.
+databases:
+  - name: ghar-ki-baat-db
+    plan: free
+    region: oregon
+    databaseName: gharkibaat
+    ipAllowList: []   # only reachable from inside Render
+
+services:
+  - type: web
+    name: ghar-ki-baat
+    runtime: python
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --threads 8 --timeout 120
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ghar-ki-baat-db
+          property: connectionString
+      - key: PGSSLMODE
+        value: prefer
+      - key: FRONTEND_URL
+        value: https://gharkibaat.onrender.com
