@@ -468,3 +468,17 @@ def test_the_best_call_line_is_chosen(monkeypatch):
     assert sarvam.best_line(["race?", "kho kho!"], "kho kho", "Hindi") == "kho kho!"
     scores = [0.1]
     assert sarvam.best_line(["race?", "kho kho!"], "kho kho", "Hindi") == ""
+
+
+def test_a_day_never_gains_events(monkeypatch):
+    family = {"asker": "Riya", "elder": "Dadi", "asker_lang": "en-IN", "elder_lang": "hi-IN", "asker_gender": "Female",
+              "elder_gender": "Female", "relation": "grandparent"}
+    seen = []
+    monkeypatch.setattr(sarvam, "ask_model", lambda model, system, words, **k: seen.append(words) or "दादी, मैं बाज़ार गई।")
+    monkeypatch.setattr(sarvam, "translate", lambda text, *a: text)
+    monkeypatch.setattr(sarvam, "adds_events", lambda told, notes: True)
+    told = sarvam.narrate_day(family, "asker", [{"at": "6 pm", "words": "We won the match"}])
+    assert told == "Dadi, here is my day. We won the match. How was your day?"
+    assert seen[0] == "- In the evening: We won the match" and len(seen) == 3
+    assert [sarvam._part_of_day(at) for at in ("8:40 am", "12:15 pm", "11 pm", None)] == [
+        "In the morning: ", "In the afternoon: ", "In the night: ", ""]
