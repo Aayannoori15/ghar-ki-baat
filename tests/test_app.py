@@ -482,3 +482,10 @@ def test_a_day_never_gains_events(monkeypatch):
     assert seen[0] == "- In the evening: We won the match" and len(seen) == 3
     assert [sarvam._part_of_day(at) for at in ("8:40 am", "12:15 pm", "11 pm", None)] == [
         "In the morning: ", "In the afternoon: ", "In the night: ", ""]
+
+
+def test_a_message_sent_twice_is_heard_once(family):
+    browser, book, sit = family
+    for _ in range(2):
+        assert browser.post(f"/api/book/{book}/message", data={"message": "I made kheer!"}).json["ok"]
+    assert sum("I made kheer!" in part for part in browser.post(f"/api/sit/{sit}/begin").json["before"]) == 1

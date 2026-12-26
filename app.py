@@ -882,7 +882,9 @@ def message(key):
     spend(family)
     translated = sarvam.translate(words, family["asker_lang"], family["elder_lang"], family["asker_gender"])
     with database() as db:
-        db.add("messages", family_id=family["id"], words=translated, created=time.time())
+        # A slow connection can send the same message twice. She should still hear it once.
+        if not db.one("SELECT id FROM messages WHERE family_id=? AND words=? AND played=0", family["id"], translated):
+            db.add("messages", family_id=family["id"], words=translated, created=time.time())
     return jsonify(ok=True)
 
 
