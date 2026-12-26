@@ -606,7 +606,7 @@ def check_paper(key, paper_id):
         source = next((code for code in (family["elder_lang"], target, *LANGUAGES) if sarvam.in_script(words, code)),
                       family["elder_lang"])
         recipe = sarvam.recipe_from(words, target) if paper["room"] == "kitchen" else None
-        meaning = sarvam.translate(words, source, target)
+        meaning = sarvam.meaning_of(words, source, target)
     with database() as db:
         db.run("UPDATE papers SET status=?, words=?, meaning=?, recipe=? WHERE id=?", "read" if words else "unreadable",
                words, meaning, json.dumps(recipe, ensure_ascii=False) if recipe else None, paper_id)
@@ -674,7 +674,7 @@ def draft_day(key):
         raise Problem("Add something from your day first.")
     spend(family)
     words = sarvam.narrate_day(family, "asker", moments)
-    meaning = sarvam.translate(words, family["elder_lang"], family["asker_lang"])
+    meaning = sarvam.meaning_of(words, family["elder_lang"], family["asker_lang"])
     audio = sarvam.speak(words, family["elder_lang"], family["asker_gender"])
     with database() as db:
         db.run("DELETE FROM days WHERE family_id=? AND side='asker' AND sent=0", family["id"])

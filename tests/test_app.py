@@ -21,6 +21,7 @@ LETTER = {"title": "T", "story": "S", "quote": "", "quote_meaning": "", "ask_nex
 def family(monkeypatch):
     monkeypatch.setattr(sarvam, "hear", lambda clips, language: "we had a mango tree")
     monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: text)
+    monkeypatch.setattr(sarvam, "meaning_of", lambda text, source, target: text)
     monkeypatch.setattr(sarvam, "phrase_question", lambda family, question, source: question)
     monkeypatch.setattr(sarvam, "speak", lambda text, language, gender=None: f"{gender}:{text}")
     monkeypatch.setattr(sarvam, "follow_up", lambda family, turns, *rest: f"follow up {len(turns)}?")
@@ -489,3 +490,22 @@ def test_a_message_sent_twice_is_heard_once(family):
     for _ in range(2):
         assert browser.post(f"/api/book/{book}/message", data={"message": "I made kheer!"}).json["ok"]
     assert sum("I made kheer!" in part for part in browser.post(f"/api/sit/{sit}/begin").json["before"]) == 1
+
+
+def test_meaning_falls_back_when_the_reply_is_unusable(monkeypatch):
+    monkeypatch.setattr(sarvam, "translate", lambda text, source, target, gender=None: "from Mayura")
+    letter = "आम के पेड़ पर बौर आया है।"
+    for reply, wanted in (("The mango tree has blossomed.", "The mango tree has blossomed."), (letter, "from Mayura"),
+                          ("", "from Mayura"), ("word " * 100, "from Mayura")):
+        monkeypatch.setattr(sarvam, "ask_model", lambda *a, reply=reply, **k: reply)
+        assert sarvam.meaning_of(letter, "hi-IN", "en-IN") == wanted
+
+
+def test_a_changed_amount_is_written_again(monkeypatch):
+    cards = iter([FRAMED, FRAMED.replace("one fist of rice", "half a fist of rice")])
+    monkeypatch.setattr(sarvam, "ask_model", lambda *a, **k: next(cards))
+    monkeypatch.setattr(sarvam, "already_answered", lambda questions, turns: [])
+    monkeypatch.setattr(sarvam, "wrong_amount", lambda items, turns: "one fist of rice" in items)
+    made = sarvam.frame_recipe({"elder": "Dadi", "elder_lang": "hi-IN", "asker_lang": "en-IN"},
+                               [{"question": "q", "heard": "आधी मुट्ठी चावल"}], "Kheer")
+    assert made["ingredients"][0] == "half a fist of rice"
