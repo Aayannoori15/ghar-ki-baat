@@ -22,9 +22,14 @@ function tell(text, bad) {
 // The example house reads from files. Everything can be looked at, and nothing is saved.
 const EXAMPLE = !!book.dataset.example;
 async function example(path, form) {
-  const file = !path ? "house" : path.startsWith("/film/") && !form.has("again") && data.stories.some(s => path.endsWith(s.id) && s.kind !== "recipe") ? "film" : path.startsWith("/line/") ? "line" : "";
+  const file = !path ? "house" : path.startsWith("/film/") && !form.has("again") && data.stories.some(s => path.endsWith(s.id) && s.kind !== "recipe") ? "film" : path.startsWith("/line/") ? "line" : path === "/town-news" ? "town" : "";
   if (!file) throw new Error("This is an example, so nothing is saved here. Open your own house to try this.");
-  return (await fetch(`/static/example/${file}.json`)).json();
+  const found = await (await fetch(`/static/example/${file}.json`)).json();
+  if (file === "house") {   // as if the last call was yesterday, so the phone room stays lit
+    const later = Date.now() / 1000 - 86400 - found.calls[0].created;
+    ["stories", "papers", "days", "calls"].forEach(kind => found[kind].forEach(one => one.created += later));
+  }
+  return found;
 }
 async function call(path, form) {
   if (EXAMPLE) return example(path, form);
@@ -676,7 +681,7 @@ function storyRoom(id) {
     panel.append(drawTold(s));
   });
   data.papers.filter(p => p.room === id).forEach(p => panel.append(drawPaper(p)));
-  panel.append(make("h3", stories.length ? "Ask for another story" : `Ask ${elder} for a story to turn on this light`));
+  panel.append(make("h3", stories.length ? "Ask for another story" : document.querySelector(`.room.${id}`).classList.contains("lit") ? `Ask ${elder} for a story` : `Ask ${elder} for a story to turn on this light`));
   if (list.children.length) panel.append(list);
   panel.append(askForm(id));
 }
@@ -717,6 +722,7 @@ function townNews() {
   found.setAttribute("aria-live", "polite");
   label.append(input); form.append(label, look);
   box.append(make("h3", "What's happening there"), make("p", `Something from ${elder}'s town to bring up. Only the town's name is looked up on the web.`), form, found);
+  if (EXAMPLE) { input.readOnly = true; box.querySelector("p").textContent = "A real lookup for Kanpur, saved on 27 December 2026. In your own house it searches again each day."; }
   form.onsubmit = async event => {
     event.preventDefault();
     const town = input.value.trim(), body = new FormData(form);
@@ -757,7 +763,7 @@ function phoneRoom() {
     if (line.audio) say.append(listenButton([`data:audio/mpeg;base64,${line.audio}`], "Hear how it sounds"));
   }).catch(error => say.replaceChildren(make("h4", "Open with this"), make("p", error.message)));
 
-  if (!EXAMPLE) panel.append(townNews());
+  panel.append(townNews());
 
   const done = make("form");
   done.append(make("h3", "Then ask"));

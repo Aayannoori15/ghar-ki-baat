@@ -1,0 +1,18 @@
+{
+ "items": [
+  {
+   "ask": "Have you been to any fairs in Kanpur lately?",
+   "starts": "2026-12-01",
+   "ends": "2027-01-05",
+   "news": "A fair is running at the Govind Nagar Railway Ground in Kanpur with home goods, food stalls and rides.",
+   "url": "https://www.bhaskar.com/local/uttar-pradesh/kanpur/govind-nagar-south-govind-nagar/news/kanpur-govind-nagar-mela-flying-waterfall-attractions-2026-139827069.html"
+  },
+  {
+   "ask": "Are you looking forward to any New Year celebrations this year?",
+   "starts": "2026-12-31",
+   "ends": "2027-01-01",
+   "news": "A New Year Bhakti Mahotsav is being held at the Water Park in Kanpur.",
+   "url": "https://allevents.in/kanpur/divya-aarambh-new-year-bhakti-mahotsav/80001357597636"
+  }
+ ]
+}

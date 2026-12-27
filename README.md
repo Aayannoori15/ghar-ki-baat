@@ -2,10 +2,26 @@
 
 **Your grandparents' house is full of stories. Most calls end before you hear one. Ghar Ki Baat asks for the stories in their language, brings them to you in yours, and gives you something to call home about.**
 
-Live: https://gharkibaat.onrender.com
+**[Open the app](https://gharkibaat.onrender.com)** or **[look around a finished house](https://gharkibaat.onrender.com/example/)**, with no setup and no sign-up.
 
-Look around a finished house, no setup needed: https://gharkibaat.onrender.com/example/
 Built for the Sarvam Year-End Hackathon, "Call Family More" track.
+
+![Dadi's house, with a light on in every room that holds something she told you](docs/house.jpg)
+
+| Before you call | What Dadi sees |
+|---|---|
+| ![A line to say in Hindi, with how it sounds and what it means](docs/call.jpg) | ![One big round button and nothing to type](docs/dadi.jpg) |
+
+## Why
+
+Most of us mean to call home more. Then the call is "Have you eaten?", "Is everything fine?", and silence. Ghar Ki Baat works on that silence: it finds out something worth asking about, so there is a reason to ring and something to say. **The app never makes the call or speaks for you.**
+
+## Try it in three minutes
+
+1. Open the [finished house](https://gharkibaat.onrender.com/example/). Play the mango tree story as a film, open the kitchen for a recipe, then **Get ready to call**.
+2. To try it for real, press **Get started** and make a house. You can play both people on one device.
+3. Ask for a recipe, then open the link meant for Dadi. Tap the big button, or **बातचीत कीजिए** for a live chat, and explain a dish out loud.
+4. Go back to your house. The recipe card appears in about a minute, with a list of what you forgot to say.
 
 ## How it works
 
@@ -38,9 +54,25 @@ You name a dish, or let them choose. They explain it out loud, Saaras writes it 
 - **Ask more about this:** picks a finished story up where it was left. The app remembers earlier visits.
 - **Anyone you love:** grandparents, parents, relatives, cousins and friends each get their own house and suitable questions.
 
-The app never makes the call or speaks for you. It gives you something to say.
-
 ## Sarvam products
+
+```mermaid
+flowchart LR
+  A[You ask, in your language] -->|Mayura, Sarvam 105B| B[Bulbul asks Dadi aloud]
+  B --> C{She answers by talking}
+  C -->|one answer at a time| D[Saaras writes it down]
+  C -->|live chat| E[Voice Agents]
+  D --> F[Prism: is this a painful memory?]
+  F --> G[Sarvam 105B asks what is still missing]
+  G --> B
+  D --> H[Sarvam 105B writes a letter, recipe card or film]
+  E --> H
+  H --> I[A line to say, and something to ask]
+  J[Managed Agents: what is on in her town] --> I
+  I --> K((You call))
+```
+
+All of the calls to Sarvam are in [`sarvam.py`](sarvam.py), apart from the town search in [`news.py`](news.py) and the live chat in [`static/voice-agent.js`](static/voice-agent.js).
 
 | Product | Job |
 |---|---|

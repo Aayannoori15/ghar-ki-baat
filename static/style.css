@@ -249,6 +249,7 @@ summary { cursor:pointer; min-height:44px; padding:8px 0; text-decoration:underl
 .sayit { background:var(--phone); color:#fff; padding:26px 7% 28px; }
 .sayit .quote { font-size:clamp(29px,6vw,40px); } .sayit .sounds { font-size:23px; margin:8px 0 2px; font-weight:700; } .sayit .go { background:#fff; color:var(--phone); margin-top:18px; }
 .sayit h4 { margin:0 0 8px; font-size:19px; }
+.calling .sayit { box-shadow:0 7px 0 var(--phone-dark); } .calling .sayit h3 { font-size:22px; margin:0 0 6px; } .calling .sayit p + h3 { margin-top:24px; }
 .sayit :focus-visible { outline-color:#fff; }
 .town { margin-top:34px; } .town .inline { margin-top:14px; } .found > p { margin-top:14px; font-weight:700; }
 .event { padding:16px 0; border-bottom:2px solid var(--ink); } .event .next { font-weight:700; } .event .small-print { margin-top:4px; }
