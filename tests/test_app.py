@@ -643,3 +643,11 @@ def test_anyone_can_try_the_grandparents_side(family):
     assert 'id="practice"' not in browser.get(f"/sit/{sit}").get_data(as_text=True)
     assert browser.post(f"/api/book/{book}/new-link").json["practice"] != f"/sit/{sit}?practice=yes"
     assert all(words["mic"] for words in web.WORDS.values())
+
+
+def test_names_are_written_in_their_script(family, monkeypatch):
+    monkeypatch.setattr(sarvam, "name_in", lambda language, name: {"Dadi": "दादी", "Ram": "राम"}.get(name, name))
+    browser, _, sit = start(asker="Ram")
+    assert "राम" in browser.get(f"/sit/{sit}").get_data(as_text=True)
+    told = web.in_their_words({"elder": "Dadi", "asker": "Ram", "elder_lang": "hi-IN"}, "{elder}, Ramesh and {asker}")
+    assert told == "दादी, Ramesh and राम"

@@ -151,7 +151,7 @@ async function converse() {
   asked.textContent = data.question;
   if ("photo" in data) showPhoto(data.photo);
   story = data.story;
-  if (data.before?.length) { show("playing"); await new Promise(done => play(hello, done)); show("waiting"); }
+  if (data.before?.length) { show("playing"); explain("A short hello comes first. Then the live chat starts."); await new Promise(done => play(hello, done)); show("waiting"); }
   const usual = () => { talk = null; askQuestion({ ...data, before:[] }); };
   try { talk = await liveTalk(data, usual); show("live"); } catch (error) { console.warn(error); talk = null; usual(); }
 }

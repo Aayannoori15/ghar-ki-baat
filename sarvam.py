@@ -518,14 +518,23 @@ def best_line(lines, story, language):
     return lines[scores.index(max(scores))] if max(scores) > 0.4 else ""
 
 
+_names = {}   # names already written in another script
+
+
 def name_in(language, name):
     """The name as it is written in their language, so Dadi stays Dadi and never becomes Dada."""
     if language == "en-IN" or not name.isascii():
         return name
+    if (language, name) in _names:
+        return _names[language, name]
     try:
         written = client().text.transliterate(
             input=name, source_language_code="en-IN", target_language_code=language).transliterated_text.strip()
-        return written if written and in_script(written, language) else name
+        if not written or not in_script(written, language):
+            return name
+        if len(_names) < 5000:
+            _names[language, name] = written
+        return written
     except (ApiError, httpx.HTTPError, AttributeError) as error:
         log.warning("Name not written in %s: %r", language, error)
         return name

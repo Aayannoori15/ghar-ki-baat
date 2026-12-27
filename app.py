@@ -171,13 +171,13 @@ def start_family():
             raise Problem("Too many houses were opened today. Please come back tomorrow.", 429)
     invite = INVITE.format(elder=elder, asker=asker)
     try:
-        invite = sarvam.translate(invite, "en-IN", form["elder_lang"])
+        invite = own_script(sarvam.translate(invite, "en-IN", form["elder_lang"]), form["elder_lang"], (elder, asker))
     except (ApiError, httpx.HTTPError, KeyError) as error:
         app.logger.warning("Invite not translated: %r", error)
     with database() as db:
         family = db.add("families", book_key=secrets.token_urlsafe(18), sit_key=secrets.token_urlsafe(18),
                         asker=asker, elder=elder, asker_lang=form["asker_lang"], elder_lang=form["elder_lang"],
-                        relation=relation, invite=invite, **genders, created=time.time())
+                        relation=relation, invite=invite, **genders, asker_said=own_script(asker, form["elder_lang"], (asker,)), created=time.time())
     if request.accept_mimetypes.best == "application/json":
         return jsonify(key=family["book_key"], name=elder)
     return redirect(url_for("book", key=family["book_key"]), 303)
@@ -232,9 +232,18 @@ def say(family, text, **extra):
     return jsonify(text=text, audio=sarvam.speak(text, family["elder_lang"]), **extra)
 
 
+def own_script(text, language, names):
+    """Translation leaves names in English letters, so write those in their script too."""
+    for name in names:
+        if name in text:
+            text = re.sub(rf"(?<![A-Za-z]){re.escape(name)}(?![A-Za-z])", lambda _: sarvam.name_in(language, name), text)
+    return text
+
+
 def in_their_words(family, english):
     text = english.format(elder=family["elder"], asker=family["asker"])
-    return sarvam.translate(text, "en-IN", family["elder_lang"])
+    return own_script(sarvam.translate(text, "en-IN", family["elder_lang"]), family["elder_lang"],
+                      (family["elder"], family["asker"]))
 
 
 @app.post("/api/sit/<key>/begin")
@@ -502,6 +511,8 @@ def write(family, story_id):
                      room=story["room"] or letter["room"] or "courtyard")
         known = {p["name"].lower() for p in db.all("SELECT name FROM people WHERE family_id=?", family["id"])}
         for person in letter["people"]:
+            if person["name"].lower().startswith("my "):   # "my father" is a picture of Father
+                person["name"] = person["name"][3:].strip().capitalize()
             if person["name"].lower() not in known | {family["elder"].lower(), family["asker"].lower()}:
                 known.add(person["name"].lower())
                 db.add("people", family_id=family["id"], story_id=story_id, name=person["name"][:60],
