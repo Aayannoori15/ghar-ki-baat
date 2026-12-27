@@ -859,7 +859,7 @@ addEventListener("popstate", () => { open = fromAddress(); if (data) { drawHouse
   const fresh = document.getElementById("newlink");
   fresh.onclick = async () => {
     if (!fresh.dataset.sure) { fresh.dataset.sure = "1"; fresh.textContent = `The old link will stop working for ${elder}. Make a new one?`; return; }
-    try { link = (await call("/new-link", new FormData())).link; drawHouse(); tell(`Done. Send ${elder} the new link.`); }
+    try { const made = await call("/new-link", new FormData()); link = made.link; document.getElementById("tryit").href = made.practice; drawHouse(); tell(`Done. Send ${elder} the new link.`); }
     catch (error) { tell(error.message, true); }
     delete fresh.dataset.sure; fresh.textContent = "Make a new link";
   };

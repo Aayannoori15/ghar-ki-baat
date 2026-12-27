@@ -53,6 +53,21 @@ _WORDS = {
               "అవును, సరే", "వద్దు", "కబుర్లు చెప్పండి"),
 }
 WORDS = {code: dict(zip(_KEYS, words)) for code, words in _WORDS.items()}
+# Shown when the browser won't let the page use the microphone.
+for _code, _text in {
+    "hi-IN": "कृपया माइक्रोफ़ोन की अनुमति दीजिए, फिर दोबारा दबाइए।",
+    "en-IN": "Please allow the microphone, then press again.",
+    "bn-IN": "অনুগ্রহ করে মাইক্রোফোনের অনুমতি দিন, তারপর আবার চাপুন।",
+    "gu-IN": "કૃપા કરીને માઇક્રોફોનની મંજૂરી આપો, પછી ફરી દબાવો.",
+    "kn-IN": "ದಯವಿಟ್ಟು ಮೈಕ್ರೊಫೋನ್‌ಗೆ ಅನುಮತಿ ನೀಡಿ, ನಂತರ ಮತ್ತೆ ಒತ್ತಿ.",
+    "ml-IN": "ദയവായി മൈക്രോഫോണിന് അനുമതി നൽകൂ, എന്നിട്ട് വീണ്ടും അമർത്തൂ.",
+    "mr-IN": "कृपया मायक्रोफोनला परवानगी द्या, मग पुन्हा दाबा.",
+    "od-IN": "ଦୟାକରି ମାଇକ୍ରୋଫୋନକୁ ଅନୁମତି ଦିଅନ୍ତୁ, ତା'ପରେ ପୁଣି ଦବାନ୍ତୁ।",
+    "pa-IN": "ਕਿਰਪਾ ਕਰਕੇ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ, ਫਿਰ ਦੁਬਾਰਾ ਦਬਾਓ।",
+    "ta-IN": "மைக்ரோஃபோனை அனுமதியுங்கள், பிறகு மீண்டும் அழுத்துங்கள்.",
+    "te-IN": "దయచేసి మైక్రోఫోన్‌కు అనుమతి ఇవ్వండి, తర్వాత మళ్ళీ నొక్కండి.",
+}.items():
+    WORDS[_code]["mic"] = _text
 
 # Who the house belongs to: (label, how prompts describe them, what the asker is to them, question set)
 RELATIONS = {

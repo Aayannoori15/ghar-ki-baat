@@ -634,3 +634,12 @@ def test_town_news_needs_a_page_that_was_really_found():
                                               {**item, "source_url": "https://a.in/fair", "ends": "2026-12-25"},
                                               {**item, "source_url": "https://a.in/fair", "starts": None}]}}
     assert [found["url"] for found in web.news.checked(turn, "en-IN", web.date(2026, 12, 27))] == ["https://a.in/fair/"]
+
+
+def test_anyone_can_try_the_grandparents_side(family):
+    browser, book, sit = family
+    assert f'/sit/{sit}?practice=yes' in browser.get(f"/book/{book}").get_data(as_text=True)
+    assert 'id="practice"' in browser.get(f"/sit/{sit}?practice=yes").get_data(as_text=True)
+    assert 'id="practice"' not in browser.get(f"/sit/{sit}").get_data(as_text=True)
+    assert browser.post(f"/api/book/{book}/new-link").json["practice"] != f"/sit/{sit}?practice=yes"
+    assert all(words["mic"] for words in web.WORDS.values())

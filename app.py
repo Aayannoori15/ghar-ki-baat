@@ -196,7 +196,8 @@ def group_of(family):
 def book(key):
     family = find_family(key, "book")
     return render_template("book.html", family=family, key=key, invite=family["invite"] or INVITE.format(**family),
-                           sit_link=talking_link(family["sit_key"], family["elder_lang"]), **house_words(family))
+                           sit_link=talking_link(family["sit_key"], family["elder_lang"]),
+                           try_link=url_for("sit", key=family["sit_key"], practice="yes"), **house_words(family))
 
 
 @app.get("/example/")
@@ -219,7 +220,8 @@ def sit(key):
     with database() as db:
         unsent = len(unsent_moments(db, family, "elder"))
     return render_template("sit.html", family=family, words=WORDS[family["elder_lang"]], unsent=unsent,
-                           live=bool(sarvam.agent()),
+                           live=bool(sarvam.agent()), practice=bool(request.args.get("practice")),
+                           language=LANGUAGES[family["elder_lang"]][1],
                            ask_voice=family["voice_ok"] == "asked",
                            name=NAMES[family["elder_lang"]])
 
@@ -823,7 +825,7 @@ def new_link(key):
     sit_key = secrets.token_urlsafe(18)
     with database() as db:
         db.run("UPDATE families SET sit_key=? WHERE id=?", sit_key, family["id"])
-    return jsonify(link=talking_link(sit_key, family["elder_lang"]))
+    return jsonify(link=talking_link(sit_key, family["elder_lang"]), practice=url_for("sit", key=sit_key, practice="yes"))
 
 
 @app.post("/api/book/<key>/question")

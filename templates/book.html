@@ -25,7 +25,8 @@
       <button class="plain" id="copy" type="button">Copy the link</button>
       <button class="plain" id="newlink" type="button">Make a new link</button>
     </div>
-  </section>
+{% if not example %}    <p class="tryit">Just trying the app? <a id="tryit" target="_blank" href="{{ try_link }}">Be {{ family.elder }} yourself</a>, with a guide in English.</p>
+{% endif %}  </section>
   <section class="page panel" id="panel" tabindex="-1" aria-live="off"></section>
 {% if not example %}
   <div class="keep">

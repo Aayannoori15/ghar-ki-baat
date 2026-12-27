@@ -263,6 +263,8 @@ summary { cursor:pointer; min-height:44px; padding:8px 0; text-decoration:underl
 /* The grandparent's phone */
 .callscreen { min-height:100dvh; background:var(--phone); color:#fff; display:grid; grid-template-rows:minmax(110px,auto) 1fr auto; justify-items:center; align-items:center; padding:28px 18px 24px; text-align:center; }
 .callscreen :focus-visible { outline-color:#fff; }
+#practice { min-height:3.6em; display:grid; place-items:center; color:var(--ink); } #practice + .callscreen { min-height:calc(100dvh - 4.8em); }
+.tryit { margin-top:16px; }
 .asked { font-size:clamp(24px,6.4vw,34px); line-height:1.4; max-width:22em; font-weight:700; }
 .asking img { display:block; margin:0 auto 14px; max-width:min(80vw,420px); max-height:30dvh; border:8px solid #fff; }
 .dial { position:relative; width:min(88vw,50dvh,440px); aspect-ratio:1; }

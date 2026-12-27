@@ -19,8 +19,8 @@ Most of us mean to call home more. Then the call is "Have you eaten?", "Is every
 ## Try it in three minutes
 
 1. Open the [finished house](https://gharkibaat.onrender.com/example/). Play the mango tree story as a film, open the kitchen for a recipe, then **Get ready to call**.
-2. To try it for real, press **Get started** and make a house. You can play both people on one device.
-3. Ask for a recipe, then open the link meant for Dadi. Tap the big button, or **बातचीत कीजिए** for a live chat, and explain a dish out loud.
+2. To try it for real, press **Get started** and make a house. If you don't speak Hindi, choose English for both of you.
+3. Ask for a recipe, then press **Be Dadi yourself**. You get her page, with a guide in English. Tap the big button, or **बातचीत कीजिए** for a live chat, and explain a dish out loud.
 4. Go back to your house. The recipe card appears in about a minute, with a list of what you forgot to say.
 
 ## How it works

@@ -30,8 +30,27 @@ for (let i = 0; i < 10; i++) {
   ring.append(hole);
 }
 
+// Someone trying the grandparent's side themselves gets each step explained in English.
+const practice = document.getElementById("practice");
+function explain(text) { if (practice) practice.textContent = text; }
+function guide(state) {
+  if (!practice) return;
+  const { elder, language } = practice.dataset;
+  explain({
+    start:`This is what ${elder} sees, in ${language}. Press the round button to hear the question.${chat ? ` Or press “${WORDS.chat}” to have a live chat.` : ""}`,
+    waiting:"One moment…",
+    playing:`${elder} hears the question. Press the round button when you're ready to answer.`,
+    ready:`Press the round button and answer out loud${language === "English" ? "" : `, in ${language}`}.`,
+    recording:"Listening. Press the round button when you've finished.",
+    live:"It's live, so just talk. Yellow lights mean it's your turn. Press the round button to finish.",
+    consent:`${elder} is being asked if the app may copy their voice. The two buttons below are yes and no.`,
+    kept:"Kept. Press the round button to send it, or the button below to add more.",
+  }[state] || "");
+}
+
 function show(state) {
   phone.dataset.state = state;
+  guide(state);
   mainButton.textContent = { start:WORDS.listen, waiting:WORDS.wait, playing:WORDS.speak,
     ready:WORDS.speak, recording:WORDS.done, kept:WORDS.send, consent:WORDS.again, live:WORDS.finish }[state];
   if (chat) chat.hidden = state !== "start";
@@ -280,6 +299,7 @@ function finished(data) {
   showPhoto(null);
   microphone?.getTracks().forEach(track => track.stop());
   show("start");
+  explain("Done. Go back to the house: what you said will be there in about a minute.");
   play(data, () => {});
 }
 // ---- Their day: say it in parts, then send it when ready ----
@@ -310,8 +330,11 @@ async function sendDay() {
 function failed(error, state) {
   if (error.status === 409 || error.status === 404) state = "start";
   // Limits and "no more questions" explain themselves; anything else is "try again".
-  asked.textContent = [404, 429].includes(error.status) ? error.message : WORDS.retry;
+  const noMicrophone = /NotAllowed|NotFound|NotReadable/.test(error.name);
+  asked.textContent = [404, 429].includes(error.status) ? error.message : noMicrophone ? WORDS.mic : WORDS.retry;
   show(state);
+  explain(noMicrophone ? "This page can't use the microphone. Allow it in the browser's address bar, then press again."
+    : [404, 429].includes(error.status) ? error.message : error.status === 422 ? "No words came through clearly. Try again, a little closer to the microphone." : "That didn't work. Please try again.");
 }
 
 mainButton.onclick = () => ({ start:begin, playing:record, ready:record, recording:stop, kept:sendDay, consent:() => play(last, () => {}), live:() => talk?.end() })[phone.dataset.state]?.();

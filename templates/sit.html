@@ -2,7 +2,8 @@
 {% block title %}{{ name }}{% endblock %}
 {% block color %}#a5161f{% endblock %}
 {% block body %}
-<main class="callscreen" id="phone" lang="{{ family.elder_lang }}" data-state="start" data-key="{{ request.view_args.key }}" data-unsent="{{ unsent }}"{% if ask_voice %} data-ask="voice"{% endif %}>
+{% if practice %}<p class="example-bar" id="practice" lang="en" aria-live="polite" data-elder="{{ family.elder }}" data-language="{{ language }}"></p>
+{% endif %}<main class="callscreen" id="phone" lang="{{ family.elder_lang }}" data-state="start" data-key="{{ request.view_args.key }}" data-unsent="{{ unsent }}"{% if ask_voice %} data-ask="voice"{% endif %}>
   <div class="asking"><img id="photo" alt="" hidden><p class="asked" id="asked" aria-live="polite">{{ family.asker }}</p></div>
   <div class="dial">
     <svg viewBox="0 0 400 400" aria-hidden="true">
