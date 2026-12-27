@@ -705,6 +705,10 @@ function wallRoom() {
   panel.append(frames);
 }
 
+function eventDates({ starts, ends }) {
+  const say = day => new Date(`${day}T12:00`).toLocaleDateString("en-IN", { weekday:"short", day:"numeric", month:"long" });
+  return !ends ? `From ${say(starts)}` : starts === ends ? say(starts) : `${say(starts)} to ${say(ends)}`;
+}
 // A Sarvam agent searches the web for something going on in their town, so there is always news to share.
 function townNews() {
   const box = make("div", "", "town"), form = make("form", "", "inline"), found = make("div", "", "found");
@@ -729,7 +733,7 @@ function townNews() {
       found.replaceChildren(...reply.items.map(item => {
         const one = make("div", "", "event"), source = Object.assign(make("a", new URL(item.url).hostname.replace(/^www\./, "")), { href:item.url, target:"_blank", rel:"noopener noreferrer" });
         const from = make("p", "From ", "small-print"); from.append(source);
-        one.append(make("p", item.ask, "next"), make("p", item.news), from);
+        one.append(make("p", item.ask, "next"), make("p", item.news), make("p", eventDates(item)), from);
         return one;
       }));
       if (!reply.items.length) found.replaceChildren(make("p", `Nothing cheerful turned up for ${town} today. Try a bigger town nearby.`));

@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import uuid
+from datetime import date, timedelta
 from functools import lru_cache
 
 import httpx
@@ -14,7 +15,7 @@ from sarvam import Unclear, in_script
 
 log = logging.getLogger("gunicorn.error")
 BASE = "https://chat.sarvamclaw.sarvam.ai"
-NAME = "Ghar Ki Baat town news 1"   # a new number makes a new agent, so change it with the settings below
+NAME = "Ghar Ki Baat town news 2"   # a new number makes a new agent, so change it with the settings below
 SETTINGS = {
     "version": 1, "model": "sarvam-105b", "reasoning": "low", "temperature": 0.3,
     "limits": {"max_turns": 8, "max_tool_calls_per_turn": 8, "max_tokens_per_turn": 80000},
@@ -24,8 +25,9 @@ SETTINGS = {
     "output_schema": {
         "type": "object", "additionalProperties": False, "required": ["items"], "properties": {"items": {
             "type": "array", "maxItems": 3, "items": {
-                "type": "object", "additionalProperties": False, "required": ["news", "ask", "source_url"],
+                "type": "object", "additionalProperties": False, "required": ["news", "ask", "starts", "ends", "source_url"],
                 "properties": {"news": {"type": "string", "maxLength": 260}, "ask": {"type": "string", "maxLength": 200},
+                               "starts": {"type": ["string", "null"]}, "ends": {"type": ["string", "null"]},
                                "source_url": {"type": "string", "maxLength": 600}}}}}},
 }
 INSTRUCTIONS = """You help someone find a friendly thing to talk about when they phone an older relative.
@@ -33,7 +35,10 @@ You are given a town in India, today's date and a language. Search the web for w
 or in the next two weeks: a fair, a festival, a local celebration, a food or crop in season, a new park, train or
 market, a local team or an exhibition.
 Return up to three items. For each:
-- news: one plain sentence saying what is happening and when. Say only what the page you found says.
+- news: one plain sentence saying what is happening and where. Say only what the page you found says. Leave the dates out,
+  and never write today, tomorrow or this evening: a page may be days old.
+- starts and ends: the dates as YYYY-MM-DD, worked out from the page and the day it was published. If the page gives no
+  end, use null for it. Leave the item out if you can't tell when it starts.
 - ask: one short, warm question to ask the relative about it on the phone. Don't assume anything about their life.
 - source_url: the address of the page you found it on, copied exactly from the search results.
 Leave out crime, accidents, deaths, illness, politics, religion as a dispute, adverts, and anything old or undated.
@@ -71,7 +76,7 @@ def start(town, language, today):
     return f"{session} {turn['responseId']}"
 
 
-def finish(job, language):
+def finish(job, language, today):
     """What it found, or None while it is still looking."""
     session, turn = job.split(" ")
     place = f"/v1/conversations/{session}/responses/{turn}"
@@ -81,11 +86,24 @@ def finish(job, language):
     if status.get("status") != "completed":
         log.warning("Town news %s: %s", status.get("status"), str(status.get("error"))[:300])
         raise Unclear
-    return checked(_send("GET", place), language)
+    return checked(_send("GET", place), language, today)
 
 
-def checked(turn, language):
-    """Keep only items whose source is a page the search really returned."""
+def _day(text):
+    try:
+        return date.fromisoformat(str(text or "")[:10])
+    except ValueError:
+        return None
+
+
+def is_on(item, today):
+    """Is it happening now, or within three weeks? With no end date, give it a week from the start."""
+    starts, ends = _day(item.get("starts")), _day(item.get("ends"))
+    return bool(starts) and starts <= today + timedelta(21) and (ends or starts + timedelta(7)) >= max(today, starts)
+
+
+def checked(turn, language, today):
+    """Keep only items that are on, and whose source is a page the search really returned."""
     answer = turn.get("structuredOutput") or turn.get("structured_output") or {}
     parts = [part for message in turn.get("output") or [] for part in message.get("parts") or []]
     seen = json.dumps([[part for part in parts if part.get("type") not in ("text", "data-output", "reasoning")],
@@ -93,7 +111,8 @@ def checked(turn, language):
     found = {address.rstrip("/.,") for address in re.findall(r"https?://[^\s\"'<>\\)\]]+", seen)}
     items = [item for item in answer.get("items") or []
              if str(item.get("source_url", "")).rstrip("/.,") in found and item.get("news") and item.get("ask")
-             and in_script(item["news"], language) and in_script(item["ask"], language)]
+             and is_on(item, today) and in_script(item["news"], language) and in_script(item["ask"], language)]
     log.warning("Town news: %d written, %d pages seen, %d kept; parts %s", len(answer.get("items") or []), len(found),
                 len(items), sorted({str(part.get("type")) for part in parts}))
-    return [{"news": item["news"].strip(), "ask": item["ask"].strip(), "url": item["source_url"].strip()} for item in items][:3]
+    return [{"news": item["news"].strip(), "ask": item["ask"].strip(), "url": item["source_url"].strip(),
+             "starts": str(_day(item["starts"])), "ends": str(_day(item.get("ends")) or "")} for item in items][:3]

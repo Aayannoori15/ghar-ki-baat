@@ -981,7 +981,7 @@ def town_news(key):
     if len(town) < 2 or not all(unicodedata.category(letter)[0] in "LM" or letter in " ,.'()-\u200c\u200d" for letter in town):
         raise Problem("Write the name of their town or city.")
     today = datetime.now(INDIA).date()
-    name = f"{today} {language} {town.casefold()}"
+    name = f"{today} v2 {language} {town.casefold()}"
     with database() as db:
         db.run("UPDATE families SET town=? WHERE id=?", town, family["id"])
         db.run("DELETE FROM town_news WHERE created<?", time.time() - 3 * 86400)
@@ -990,7 +990,7 @@ def town_news(key):
         return jsonify(items=json.loads(saved["items"]))
     if saved and time.time() - saved["created"] < NEWS_WAIT:
         try:
-            items = news.finish(saved["job"], language)
+            items = news.finish(saved["job"], language, today)
         except sarvam.Unclear:
             with database() as db:
                 db.run("DELETE FROM town_news WHERE id=?", name)

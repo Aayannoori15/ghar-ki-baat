@@ -34,7 +34,7 @@ You name a dish, or let them choose. They explain it out loud, Saaras writes it 
 - **Your day:** note small things by typing or speaking. When you're ready, they become one short story, spoken to them in their language. You check it before it goes.
 - **Their day:** they do the same by voice, and it reaches you in yours, with their own recording.
 - **Watch it as a film:** every story can become a short animated film, narrated by their own recording and captioned in your language. You can save it and send it to the family.
-- **What's happening there:** an agent searches the web for a fair, festival or other cheerful news in their town and suggests what to ask. It is sent only the town's name. Anything whose source is not a page its search returned is dropped.
+- **What's happening there:** an agent searches the web for a fair, festival or other cheerful news in their town and suggests what to ask. It is sent only the town's name. Anything that is already over, has no date, or has a source that is not a page its search returned is dropped.
 - **Ask more about this:** picks a finished story up where it was left. The app remembers earlier visits.
 - **Anyone you love:** grandparents, parents, relatives, cousins and friends each get their own house and suitable questions.
 

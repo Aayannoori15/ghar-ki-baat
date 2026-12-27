@@ -614,7 +614,7 @@ def test_town_news_is_looked_up_once_a_day(family, monkeypatch):
     browser, book, _ = family
     town, asked, replies = "Kota " + "".join(chr(97 + b % 26) for b in os.urandom(8)), [], [None, [{"news": "N", "ask": "A", "url": "https://x.in"}]]
     monkeypatch.setattr(web.news, "start", lambda *about: asked.append(about) or "s r")
-    monkeypatch.setattr(web.news, "finish", lambda job, language: replies.pop(0))
+    monkeypatch.setattr(web.news, "finish", lambda job, language, today: replies.pop(0))
 
     def look(key, place=town):
         return browser.post(f"/api/book/{key}/town-news", data={"town": place})
@@ -627,8 +627,10 @@ def test_town_news_is_looked_up_once_a_day(family, monkeypatch):
 
 
 def test_town_news_needs_a_page_that_was_really_found():
-    item = {"news": "A fair opens on Monday.", "ask": "Will you go to the fair?"}
+    item = {"news": "A fair opens on Monday.", "ask": "Will you go to the fair?", "starts": "2026-12-20", "ends": "2027-01-05"}
     turn = {"output": [{"parts": [{"type": "tool-web_search", "output": {"results": [{"url": "https://a.in/fair"}]}},
                                   {"type": "text", "text": "https://made.up/page"}]}],
-            "structuredOutput": {"items": [{**item, "source_url": "https://a.in/fair/"}, {**item, "source_url": "https://made.up/page"}]}}
-    assert [found["url"] for found in web.news.checked(turn, "en-IN")] == ["https://a.in/fair/"]
+            "structuredOutput": {"items": [{**item, "source_url": "https://a.in/fair/"}, {**item, "source_url": "https://made.up/page"},
+                                              {**item, "source_url": "https://a.in/fair", "ends": "2026-12-25"},
+                                              {**item, "source_url": "https://a.in/fair", "starts": None}]}}
+    assert [found["url"] for found in web.news.checked(turn, "en-IN", web.date(2026, 12, 27))] == ["https://a.in/fair/"]
