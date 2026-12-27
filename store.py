@@ -33,13 +33,14 @@ CREATE TABLE IF NOT EXISTS days (id TEXT PRIMARY KEY, family_id TEXT, side TEXT,
   moment_ids TEXT, sent INTEGER DEFAULT 0, created DOUBLE PRECISION);
 CREATE TABLE IF NOT EXISTS papers (id TEXT PRIMARY KEY, family_id TEXT, photo_id TEXT, room TEXT, job_id TEXT,
   status TEXT, words TEXT, meaning TEXT, recipe TEXT, created DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS town_news (id TEXT PRIMARY KEY, job TEXT, items TEXT, created DOUBLE PRECISION);
 CREATE TABLE IF NOT EXISTS usage (name TEXT PRIMARY KEY, n INTEGER);
 """
 # Columns added after the first release, so that existing databases keep working.
 NEW_COLUMNS = {
     "stories": {"room": "TEXT", "photo_id": "TEXT", "asked_on_call": "INTEGER DEFAULT 0", "parent_id": "TEXT",
                 "tender": "INTEGER DEFAULT 0", "kind": "TEXT", "dish": "TEXT"},
-    "families": {"relation": "TEXT DEFAULT 'grandparent'", "asker_gender": "TEXT", "invite": "TEXT", "voice_ok": "TEXT"},
+    "families": {"relation": "TEXT DEFAULT 'grandparent'", "asker_gender": "TEXT", "invite": "TEXT", "voice_ok": "TEXT", "town": "TEXT"},
 }
 # Story status: waiting -> talking -> told -> writing -> done
 

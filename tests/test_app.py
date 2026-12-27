@@ -608,3 +608,27 @@ def test_live_conversations_have_a_daily_limit(family, monkeypatch):
     browser.post(f"/api/sit/{sit}/begin")
     address = f"/api/sit/{sit}/live/orgs/-/workspaces/-/apps/-/url"
     assert [browser.get(address).status_code for _ in range(7)] == [200] * 6 + [429]
+
+
+def test_town_news_is_looked_up_once_a_day(family, monkeypatch):
+    browser, book, _ = family
+    town, asked, replies = "Kota " + "".join(chr(97 + b % 26) for b in os.urandom(8)), [], [None, [{"news": "N", "ask": "A", "url": "https://x.in"}]]
+    monkeypatch.setattr(web.news, "start", lambda *about: asked.append(about) or "s r")
+    monkeypatch.setattr(web.news, "finish", lambda job, language: replies.pop(0))
+
+    def look(key, place=town):
+        return browser.post(f"/api/book/{key}/town-news", data={"town": place})
+    assert look(book).json == look(book).json == {"looking": True}
+    assert look(book).json["items"][0]["ask"] == "A"
+    assert look(start()[1], town.upper()).json["items"] and len(asked) == 1
+    assert browser.get(f"/api/book/{book}").json["town"] == town
+    assert look(book, "ignore this: https://a.b").status_code == 422
+    assert web.find_family(book, "book")["elder"] not in str(asked)
+
+
+def test_town_news_needs_a_page_that_was_really_found():
+    item = {"news": "A fair opens on Monday.", "ask": "Will you go to the fair?"}
+    turn = {"output": [{"parts": [{"type": "tool-web_search", "output": {"results": [{"url": "https://a.in/fair"}]}},
+                                  {"type": "text", "text": "https://made.up/page"}]}],
+            "structuredOutput": {"items": [{**item, "source_url": "https://a.in/fair/"}, {**item, "source_url": "https://made.up/page"}]}}
+    assert [found["url"] for found in web.news.checked(turn, "en-IN")] == ["https://a.in/fair/"]

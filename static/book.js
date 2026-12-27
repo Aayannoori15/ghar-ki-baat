@@ -705,6 +705,40 @@ function wallRoom() {
   panel.append(frames);
 }
 
+// A Sarvam agent searches the web for something going on in their town, so there is always news to share.
+function townNews() {
+  const box = make("div", "", "town"), form = make("form", "", "inline"), found = make("div", "", "found");
+  const label = make("label", `Where does ${elder} live?`), input = Object.assign(make("input", "", "field"), { name:"town", maxLength:60, required:true, value:data.town, placeholder:"Town or city", autocomplete:"off" });
+  const look = make("button", "Find something", "go");
+  found.setAttribute("aria-live", "polite");
+  label.append(input); form.append(label, look);
+  box.append(make("h3", "What's happening there"), make("p", `Something from ${elder}'s town to bring up. Only the town's name is looked up on the web.`), form, found);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const town = input.value.trim(), body = new FormData(form);
+    look.disabled = true;
+    found.replaceChildren(make("p", `Looking for what's on in ${town}. This can take a minute.`));
+    try {
+      let reply = await call("/town-news", body);
+      while (reply.looking) {
+        await new Promise(next => setTimeout(next, 4000));
+        if (!box.isConnected) return;
+        reply = await call("/town-news", body);
+      }
+      data.town = town;
+      found.replaceChildren(...reply.items.map(item => {
+        const one = make("div", "", "event"), source = Object.assign(make("a", new URL(item.url).hostname.replace(/^www\./, "")), { href:item.url, target:"_blank", rel:"noopener noreferrer" });
+        const from = make("p", "From ", "small-print"); from.append(source);
+        one.append(make("p", item.ask, "next"), make("p", item.news), from);
+        return one;
+      }));
+      if (!reply.items.length) found.replaceChildren(make("p", `Nothing cheerful turned up for ${town} today. Try a bigger town nearby.`));
+    } catch (error) { found.replaceChildren(make("p", error.message)); }
+    look.disabled = false;
+  };
+  return box;
+}
+
 function phoneRoom() {
   const letters = data.stories.filter(s => s.letter), newest = letters[0];
   panel.append(make("h2", `Before you call ${elder}`), make("p", "Say one line, ask one thing, and let the call go where it goes.", "lead"));
@@ -718,6 +752,8 @@ function phoneRoom() {
     if (line.meaning && line.meaning !== line.words) say.append(make("p", line.meaning));
     if (line.audio) say.append(listenButton([`data:audio/mpeg;base64,${line.audio}`], "Hear how it sounds"));
   }).catch(error => say.replaceChildren(make("h4", "Open with this"), make("p", error.message)));
+
+  if (!EXAMPLE) panel.append(townNews());
 
   const done = make("form");
   done.append(make("h3", "Then ask"));

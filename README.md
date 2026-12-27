@@ -34,6 +34,7 @@ You name a dish, or let them choose. They explain it out loud, Saaras writes it 
 - **Your day:** note small things by typing or speaking. When you're ready, they become one short story, spoken to them in their language. You check it before it goes.
 - **Their day:** they do the same by voice, and it reaches you in yours, with their own recording.
 - **Watch it as a film:** every story can become a short animated film, narrated by their own recording and captioned in your language. You can save it and send it to the family.
+- **What's happening there:** an agent searches the web for a fair, festival or other cheerful news in their town and suggests what to ask. It is sent only the town's name. Anything whose source is not a page its search returned is dropped.
 - **Ask more about this:** picks a finished story up where it was left. The app remembers earlier visits.
 - **Anyone you love:** grandparents, parents, relatives, cousins and friends each get their own house and suitable questions.
 
@@ -53,6 +54,7 @@ The app never makes the call or speaks for you. It gives you something to say.
 | Dictate | Writes down spoken diary and call notes |
 | Content Studio (instant voice cloning) | Tells a story again in another language, in their own voice, once they have said yes |
 | Voice Agents | Holds a live conversation with the grandparent on their page: one tap, then they just talk |
+| Managed Agents (`sarvam-105b` with web search) | Finds what is happening in the grandparent's town, so there is something new to bring up. See `news.py` |
 | Token Factory (`gemma4`) | Looks at an old photo and suggests a question about it |
 
 Languages: Hindi, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu.

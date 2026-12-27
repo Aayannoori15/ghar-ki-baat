@@ -5,6 +5,7 @@ import os
 import re
 import secrets
 import time
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
@@ -14,6 +15,7 @@ from flask import Flask, Response, abort, jsonify, redirect, render_template, re
 from sarvamai.core.api_error import ApiError
 
 import film
+import news
 import sarvam
 from content import (DAY_SAVED, DAY_SENT, EXAMPLE, GREETING, INVITE, LANGUAGES, NAMES, PHOTO_QUESTION, RECIPE_ASK,
                      RECIPE_CHOICE, RECIPE_QUESTION, RELATIONS, ROOM_OF, ROOMS, THANKS, THINGS, WORDS, house_words,
@@ -534,7 +536,7 @@ def read_book(key):
         paper["photo"] = url_for("book_photo", key=key, photo_id=paper.pop("photo_id"))
         paper["recipe"] = json.loads(paper["recipe"]) if paper["recipe"] else None
         paper.pop("job_id")
-    return jsonify(voice=family["voice_ok"], people=people, calls=calls, days=days, papers=papers, unplayed=unplayed,
+    return jsonify(voice=family["voice_ok"], town=family["town"] or "", people=people, calls=calls, days=days, papers=papers, unplayed=unplayed,
                    moments=[{k: m[k] for k in ("id", "words", "at")} for m in moments
                             if m["side"] == "asker" and not m["day_id"]], stories=[{
         "parent": s["parent_id"], "kind": s["kind"], "dish": s["dish"], "tender": bool(s["tender"]),
@@ -965,6 +967,48 @@ def story_in_their_voice(key, story_id):
         db.run("DELETE FROM spoken_lines WHERE id=?", name)
         db.add("spoken_lines", id=name, family_id=family["id"], line=json.dumps(made, ensure_ascii=False))
     return jsonify(made)
+
+
+INDIA = timezone(timedelta(hours=5, minutes=30))
+NEWS_WAIT = 180   # seconds before we stop waiting for the agent
+
+
+@app.post("/api/book/<key>/town-news")
+def town_news(key):
+    """What is happening in their town. Looked up once a day for each town and language, however many families ask."""
+    family = find_family(key, "book")
+    town, language = clean(request.form.get("town"), 60), family["asker_lang"]
+    if len(town) < 2 or not all(unicodedata.category(letter)[0] in "LM" or letter in " ,.'()-\u200c\u200d" for letter in town):
+        raise Problem("Write the name of their town or city.")
+    today = datetime.now(INDIA).date()
+    name = f"{today} {language} {town.casefold()}"
+    with database() as db:
+        db.run("UPDATE families SET town=? WHERE id=?", town, family["id"])
+        db.run("DELETE FROM town_news WHERE created<?", time.time() - 3 * 86400)
+        saved = db.one("SELECT * FROM town_news WHERE id=?", name)
+    if saved and saved["items"] is not None:
+        return jsonify(items=json.loads(saved["items"]))
+    if saved and time.time() - saved["created"] < NEWS_WAIT:
+        try:
+            items = news.finish(saved["job"], language)
+        except sarvam.Unclear:
+            with database() as db:
+                db.run("DELETE FROM town_news WHERE id=?", name)
+            raise Problem(f"Nothing could be looked up for {town} just now. Please try again later.", 502)
+        if items is not None:
+            with database() as db:
+                db.run("UPDATE town_news SET items=? WHERE id=?", json.dumps(items, ensure_ascii=False), name)
+            return jsonify(items=items)
+        return jsonify(looking=True)
+    if saved:
+        with database() as db:
+            db.run("DELETE FROM town_news WHERE id=?", name)
+        raise Problem("That took too long. Please try again.", 504)
+    spend(family)
+    job = news.start(town, language, today.strftime("%-d %B %Y"))
+    with database() as db:
+        db.run("INSERT INTO town_news (id, job, created) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING", name, job, time.time())
+    return jsonify(looking=True)
 
 
 @app.post("/api/book/<key>/call")

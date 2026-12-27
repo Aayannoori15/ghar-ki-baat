@@ -250,6 +250,8 @@ summary { cursor:pointer; min-height:44px; padding:8px 0; text-decoration:underl
 .sayit .quote { font-size:clamp(29px,6vw,40px); } .sayit .sounds { font-size:23px; margin:8px 0 2px; font-weight:700; } .sayit .go { background:#fff; color:var(--phone); margin-top:18px; }
 .sayit h4 { margin:0 0 8px; font-size:19px; }
 .sayit :focus-visible { outline-color:#fff; }
+.town { margin-top:34px; } .town .inline { margin-top:14px; } .found > p { margin-top:14px; font-weight:700; }
+.event { padding:16px 0; border-bottom:2px solid var(--ink); } .event .next { font-weight:700; } .event .small-print { margin-top:4px; }
 .tick { display:flex; gap:14px; align-items:flex-start; padding:12px 0; border-bottom:2px solid var(--ink); font-size:21px; line-height:1.35; cursor:pointer; }
 .tick input { width:26px; height:26px; flex:none; margin:2px 0 0; accent-color:var(--phone); }
 .inline { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
