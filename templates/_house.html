@@ -1,7 +1,8 @@
-{# The house. Each room is a button; "lit" turns its lights on. Colours come from style.css. #}
+{# The house. Each room is a button; "lit" turns its lights on. Colours come from style.css.
+   A room is a real box: two side walls, a ceiling and a floor (the four <i>), with the drawing on its back wall. #}
 {% macro room(id, name, lit=False, note="") %}
 <button type="button" class="room {{ id }}{% if lit %} lit{% endif %}" data-room="{{ id }}" aria-pressed="false">
-  <svg viewBox="0 0 240 150" aria-hidden="true">{{ caller() }}</svg>
+  <span class="box"><span class="inside"><i></i><i></i><i></i><i></i><svg viewBox="0 0 240 150" aria-hidden="true">{{ caller() }}</svg></span></span>
   <span class="plate"><b>{{ name }}</b><span class="note">{{ note }}</span></span>
 </button>
 {% endmacro %}
@@ -9,6 +10,7 @@
 {% macro house(lit=[], notes={}) %}
 <div class="house" id="house">
   <svg class="roof" viewBox="0 0 980 112" aria-hidden="true">
+    <path class="r-top" d="M22 84h936l22 17H0z"/>
     <path class="r-line" d="M70 104V30M330 104V30M70 34Q200 48 330 34"/>
     <g class="washing"><path class="r-red" d="M96 38l44 4v40H96z"/><path class="r-white" d="M156 43l24 1 6 12-9 4v30h-20V60l-8-4z"/><path class="r-yellow" d="M206 45h52v26h-52z"/><path class="r-white" d="M274 42l32-3v44l-32 2z"/></g>
     <path class="r-line" d="M700 104V20M676 26h48M682 38h36M688 50h24"/>

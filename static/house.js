@@ -3,6 +3,20 @@ if (document.getElementById("sky")) {
   const hour = new Date().getHours();
   document.getElementById("sky").dataset.time = hour < 6 || hour >= 19 ? "night" : hour >= 17 ? "evening" : "day";
 }
+// Moving the mouse shifts where you look into the rooms from, by a little.
+if (document.getElementById("house") && matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches) {
+  const house = document.getElementById("house");
+  let waiting = false;
+  addEventListener("pointermove", ({ clientX, clientY }) => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => {
+      waiting = false;
+      house.style.setProperty("--look-x", (clientX / innerWidth * 2 - 1).toFixed(2));
+      house.style.setProperty("--look-y", (clientY / innerHeight * 2 - 1).toFixed(2));
+    });
+  }, { passive:true });
+}
 function onRoom(action) {
   document.getElementById("house").addEventListener("click", event => {
     const room = event.target.closest(".room");
