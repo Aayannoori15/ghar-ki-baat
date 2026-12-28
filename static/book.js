@@ -749,6 +749,25 @@ function townNews() {
   return box;
 }
 
+// The last 12 weeks as a row of windows, and how many weeks in a row they have been lit.
+function weeksCalled() {
+  const monday = time => { const day = new Date(time); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() - (day.getDay() + 6) % 7); return day; };
+  const called = new Set(data.calls.map(c => monday(c.created * 1000).toDateString()));
+  const row = make("ul", "", "weeks"), lit = [];
+  for (let ago = 11; ago >= 0; ago--) {
+    const week = monday(Date.now());
+    week.setDate(week.getDate() - 7 * ago);
+    const on = called.has(week.toDateString()), one = make("li", "", `${on ? "lit" : ""}${ago ? "" : " now"}`);
+    const name = `${ago ? `Week of ${week.toLocaleDateString("en-IN", { day:"numeric", month:"long" })}` : "This week"}: ${on ? "you called" : "no call"}`;
+    one.title = name; one.setAttribute("aria-label", name);
+    row.append(one); lit.unshift(on);
+  }
+  const waiting = !lit[0], run = lit.slice(waiting ? 1 : 0).findIndex(on => !on), weeks = run < 0 ? 12 - waiting : run;
+  const words = waiting ? weeks ? `You've called ${count(weeks, "week", "weeks")} in a row. Call by Sunday to keep it going.` : "This week's window is still dark. One call lights it."
+    : weeks > 1 ? `${weeks}${weeks === 12 ? " or more" : ""} weeks in a row. ${elder}'s windows are staying lit.` : "This week's window is lit.";
+  return [row, make("p", words, "next")];
+}
+
 function phoneRoom() {
   const letters = data.stories.filter(s => s.letter), newest = letters[0];
   panel.append(make("h2", `Before you call ${elder}`), make("p", "Say one line, ask one thing, and let the call go where it goes.", "lead"));
@@ -807,9 +826,10 @@ function phoneRoom() {
   panel.append(make("h3", "Make it a weekly habit"), remind);
 
   if (data.calls.length) {
+    panel.append(make("h3", "The weeks you called"), ...weeksCalled());
     const past = make("ul", "", "past");
     data.calls.slice(0, 12).forEach(c => past.append(make("li", `You talked ${daysSince(c.created)}. ${c.note || ""}`)));
-    panel.append(make("h3", "Your calls"), past);
+    panel.append(past);
   }
 }
 

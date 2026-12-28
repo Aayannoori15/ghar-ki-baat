@@ -7,7 +7,7 @@ import select
 import sqlite3
 import time
 from contextlib import contextmanager
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 from weakref import WeakKeyDictionary
 
@@ -109,7 +109,7 @@ def still_good(connection):
         raise OperationalError("idle for too long")
 
 
-@lru_cache(maxsize=None)
+@cache
 def pool(value, process):
     """Keep a few Postgres connections open: opening one can take longer than all the queries in a request.
 

@@ -437,7 +437,9 @@ def test_deleting_a_house_removes_everything(family):
     browser.post(f"/api/book/{book}/moment", data={"words": "Rain", "at": "9 am"})
     from store import database
     owner = web.find_family(book, "book")["id"]
-    sizes = lambda db: [db.one(f"SELECT count(*) AS n FROM {table}")["n"] for table in ("clips", "turns")]
+
+    def sizes(db):
+        return [db.one(f"SELECT count(*) AS n FROM {table}")["n"] for table in ("clips", "turns")]
     with database() as db:
         before = sizes(db)
     assert browser.post(f"/api/book/{book}/delete-house").json == {"ok": True}

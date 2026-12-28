@@ -236,7 +236,7 @@ def own_script(text, language, names):
     """Translation leaves names in English letters, so write those in their script too."""
     for name in names:
         if name in text:
-            text = re.sub(rf"(?<![A-Za-z]){re.escape(name)}(?![A-Za-z])", lambda _: sarvam.name_in(language, name), text)
+            text = re.sub(rf"(?<![A-Za-z]){re.escape(name)}(?![A-Za-z])", lambda found: sarvam.name_in(language, found[0]), text)
     return text
 
 
@@ -629,7 +629,7 @@ def ask_more(key, story_id):
         try:
             ask_now = sarvam.follow_up(family, [], earlier, (), False, recipe)
         except sarvam.Unclear:
-            raise Problem(f"{family['elder']} seems to have covered everything. Ask on your next call instead.")
+            raise Problem(f"{family['elder']} seems to have covered everything. Ask on your next call instead.") from None
         question = sarvam.translate(ask_now, family["elder_lang"], family["asker_lang"])
     add_question(family, question, None, story["room"], photo_id=story["photo_id"], parent_id=root, ask_now=ask_now,
                  kind=story["kind"], dish=story["dish"])
@@ -1007,7 +1007,7 @@ def town_news(key):
         except sarvam.Unclear:
             with database() as db:
                 db.run("DELETE FROM town_news WHERE id=?", name)
-            raise Problem(f"Nothing could be looked up for {town} just now. Please try again later.", 502)
+            raise Problem(f"Nothing could be looked up for {town} just now. Please try again later.", 502) from None
         if items is not None:
             with database() as db:
                 db.run("UPDATE town_news SET items=? WHERE id=?", json.dumps(items, ensure_ascii=False), name)

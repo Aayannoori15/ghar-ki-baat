@@ -35,7 +35,7 @@ Most of us mean to call home more. Then the call is "Have you eaten?", "Is every
 
 | Room | What it does |
 |---|---|
-| Phone | Gets you ready to call: a line to say in their language with audio, three things to ask, and a weekly calendar reminder. Its light goes out if a week passes without a call |
+| Phone | Gets you ready to call: a line to say in their language with audio, three things to ask, a weekly calendar reminder, and a window for each of the last 12 weeks, lit if you called. The room goes dark if a week passes without a call |
 | Kitchen | Food stories. A dish that gets explained becomes a recipe card, with measures as they were said |
 | Family wall | Everyone mentioned in a story gets a frame. You correct who they are |
 | Cupboard | Send an old photo to ask about, or photograph an old letter and have it read and translated |
@@ -106,8 +106,6 @@ cp .env.example .env        # then add your Sarvam API key
 .venv/bin/python app.py     # open http://localhost:8000
 ```
 
-Run `.venv/bin/python first_call.py` to check only that your key works.
-
 Tests: `.venv/bin/pip install pytest`, then `SARVAM_API_KEY=test .venv/bin/python -m pytest`.
 
 ## Deploy
@@ -126,8 +124,22 @@ Tests: `.venv/bin/pip install pytest`, then `SARVAM_API_KEY=test .venv/bin/pytho
 
 The front page and the "door" that links go through can live on a free static site, which never sleeps. The door waits, in the grandparent's language, while the app wakes up. Build command: `pip install jinja2 && python build_site.py`, publish folder: `site`, and set `BACKEND_URL` to the app's address.
 
+## What is where
+
+| File | What it does |
+|---|---|
+| `app.py` | Every page and address of the app, and its limits |
+| `sarvam.py` | Everything we ask Sarvam for, and the checks on what comes back |
+| `news.py` | The agent that looks up their town |
+| `film.py`, `static/film.js` | Checks the film plan, then draws it |
+| `store.py` | The database: SQLite on your computer, Postgres when hosted |
+| `content.py` | Fixed words: languages, questions, greetings and rooms |
+| `build_site.py` | Builds the always-on front pages |
+| `static/book.js`, `static/sit.js` | The grandchild's house, and the grandparent's page |
+| `tests/` | Runs without a Sarvam key and never calls Sarvam |
+
 ## Privacy
 
-The grandparent is told their voice will be saved before the first question. Letters and recordings can only be opened with the family's private link, and deleting a letter deletes its recordings and photo, and "Delete this house" removes everything. The phone number you enter stays in your browser. If a talking link is shared by mistake, you can switch it off and make a new one. Old photos are sent to a model on Sarvam's Token Factory only when you ask for a suggested question. Audio and text are sent to Sarvam for processing.
+The grandparent is told their voice will be saved before the first question. Letters and recordings can only be opened with the family's private link. Deleting a letter deletes its recordings and photo, and "Delete this house" removes everything. The phone number you enter stays in your browser. If a talking link is shared by mistake, you can switch it off and make a new one. Old photos are sent to a model on Sarvam's Token Factory only when you ask for a suggested question. Audio and text are sent to Sarvam for processing.
 
 See [docs/design.md](docs/design.md) for the thinking behind it. Fonts are Rozha One, Mukta and Noto Serif, under the SIL Open Font License.
