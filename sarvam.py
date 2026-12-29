@@ -227,7 +227,7 @@ def wrong_amount(ingredients, turns):
 
 
 def already_answered(questions, turns):
-    """Ask Sarvam Prism which of these questions the answers already cover. If it is unavailable, none are."""
+    """Ask Sarvam Prism which of these questions are already covered, or not worth asking. If it is unavailable, none."""
     if not questions or not turns:
         return []
     try:
@@ -235,8 +235,11 @@ def already_answered(questions, turns):
             model="sarvam-prism", state="\n".join(turn["heard"] for turn in turns)[-6000:], questions={
                 f"q{n}": {"type": "noul", "instructions": "The speaker is explaining a recipe. Did they already say "
                           f"enough, even roughly, to answer this question: {question}"}
-                for n, question in enumerate(questions)}).answers
-        return [question for n, question in enumerate(questions) if answers[f"q{n}"].noul > 0.5]
+                for n, question in enumerate(questions)} | {
+                f"w{n}": {"type": "noul", "instructions": "Is this question about washing or rinsing something, or about "
+                          f"which pot to use: {question}"} for n, question in enumerate(questions)}).answers
+        return [question for n, question in enumerate(questions)
+                if answers[f"q{n}"].noul > 0.5 or answers[f"w{n}"].noul > 0.6]
     except (ApiError, httpx.HTTPError, AttributeError, KeyError, TypeError, ValueError) as error:
         log.warning("Prism unavailable: %r", error)
         return []
@@ -337,7 +340,8 @@ def frame_recipe(family, turns, dish):
         "even something mentioned only once. If no amount was said, write only the ingredient\n"
         "STEPS: one on each line, starting with a dash, each a short instruction, in the order a cook would do them, "
         "not the order they were said. If they say something comes before, first or at the end, move it there. For "
-        "example, \"boil the water; oh, before that, heat the oil\" means heat the oil is the first step\n"
+        "example, \"boil the water; oh, before that, heat the oil\" means heat the oil is the first step. "
+        "Begin a step with (last) if they said it is done at the end, such as adding the sugar at the end\n"
         f"TIPS: {family['elder']}'s own advice or secrets, one on each line starting with a dash, or none\n"
         "MISSING: up to three short questions about amounts, times or steps that were not said and would change how the "
         "dish turns out, one on each line starting with a dash, or none. Never ask about washing, rinsing or which pot\n"
@@ -375,6 +379,19 @@ def _all_in(text, source, target):
     return re.sub(rf"{theirs}(?:\s+{theirs})*", lambda words: translate(words[0], source, target).strip(" .।"), text)
 
 
+_LAST = re.compile(r"^\W*last\)\s*", re.IGNORECASE)
+
+
+def in_cooking_order(steps):
+    """Models sometimes write "add the sugar at the end" and then keep cooking, so those steps go last."""
+    late = [bool(_LAST.match(step) or re.search(r"\b(at|in) the (very )?end\b", step, re.IGNORECASE)) for step in steps]
+    steps = [_LAST.sub("", step) for step in steps]
+    steps = [step[:1].upper() + step[1:] for step in steps if step]
+    if len(steps) != len(late):
+        return steps
+    return [step for step, end in zip(steps, late) if not end] + [step for step, end in zip(steps, late) if end]
+
+
 def _read_framed(text):
     """Read the labelled recipe. Returns None if there is nothing to cook from."""
     found = re.split(rf"^\W*({'|'.join(_RECIPE_LABELS)})\W*?:\W*?[ \t]*", text, flags=re.MULTILINE)
@@ -387,7 +404,7 @@ def _read_framed(text):
     if not lines("STEPS") or not lines("INGREDIENTS"):
         return None
     return {"dish": " ".join(lines("DISH")[:1]), "serves": " ".join(lines("SERVES")[:1]),
-            "time": " ".join(lines("TIME")[:1]), "ingredients": lines("INGREDIENTS"), "steps": lines("STEPS"),
+            "time": " ".join(lines("TIME")[:1]), "ingredients": lines("INGREDIENTS"), "steps": in_cooking_order(lines("STEPS")),
             "tips": lines("TIPS"), "missing": lines("MISSING")[:3]}
 
 

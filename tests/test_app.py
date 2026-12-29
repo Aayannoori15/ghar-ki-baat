@@ -662,3 +662,10 @@ def test_the_new_year_comes_first_around_the_new_year():
         assert (words["questions"]["courtyard"][0] == NEW_YEAR_QUESTION) is expected
         assert (words["call_starters"][0] == NEW_YEAR_STARTER) is expected
     assert web.ROOM_OF[NEW_YEAR_QUESTION] == "courtyard"
+
+
+def test_what_goes_in_at_the_end_is_the_last_step():
+    assert sarvam.in_cooking_order(["Boil the milk", "(last) add sugar", "Cook for half an hour"]) == [
+        "Boil the milk", "Cook for half an hour", "Add sugar"]
+    assert sarvam.in_cooking_order(["Boil the milk", "Add sugar at the end", "Cook until the milk thickens"])[-1] == "Add sugar at the end"
+    assert sarvam.in_cooking_order(["(Last) चीनी डालिए", "दूध उबालिए"]) == ["दूध उबालिए", "चीनी डालिए"]
