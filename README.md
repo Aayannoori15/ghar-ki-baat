@@ -4,6 +4,8 @@
 
 **[Open the app](https://gharkibaat.onrender.com)** or **[look around a finished house](https://gharkibaat.onrender.com/example/)**, with no setup and no sign-up.
 
+**[Watch the 3-minute video](https://drive.google.com/file/d/1FQ6ws6Y4JDDC-R3sxT5N3yjwwM36CGYG/view)** to see every feature. Dadi is a computer voice in it, and the photo and letter are samples.
+
 Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
 ![Dadi's house, with a light on in every room that holds something she told you](docs/house.jpg)
