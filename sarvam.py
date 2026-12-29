@@ -339,8 +339,8 @@ def frame_recipe(family, turns, dish):
         "not the order they were said. If they say something comes before, first or at the end, move it there. For "
         "example, \"boil the water; oh, before that, heat the oil\" means heat the oil is the first step\n"
         f"TIPS: {family['elder']}'s own advice or secrets, one on each line starting with a dash, or none\n"
-        "MISSING: up to three short questions about amounts, times or steps that a beginner needs and that were not "
-        "said, one on each line starting with a dash, or none\n"
+        "MISSING: up to three short questions about amounts, times or steps that were not said and would change how the "
+        "dish turns out, one on each line starting with a dash, or none. Never ask about washing, rinsing or which pot\n"
         "Never add an ingredient, amount, time or step that was not said, even if the dish usually has it.")
     kept = None
     for model in ("sarvam-105b", "sarvam-105b-conversations"):

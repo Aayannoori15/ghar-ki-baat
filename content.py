@@ -1,4 +1,7 @@
 """Languages, on-screen words for the grandparent's page, and starter questions."""
+from datetime import datetime, timedelta, timezone
+
+INDIA = timezone(timedelta(hours=5, minutes=30))
 
 # code: (name in its own script, name in English)
 LANGUAGES = {
@@ -176,6 +179,16 @@ def questions_in_turn(group):
 
 # For a call made before there are enough letters to suggest something better.
 CALL_STARTERS = ["What did you cook today?", "Who came to visit this week?", "What made you laugh recently?"]
+# From 27 December to 10 January, the new year comes first.
+NEW_YEAR_QUESTION = "Which New Year do you remember best, and what happened that day?"
+NEW_YEAR_STARTER = "What are you looking forward to in the new year?"
+ROOM_OF[NEW_YEAR_QUESTION] = "courtyard"
+
+
+def is_new_year(day):
+    return (day.month, day.day) >= (12, 27) or (day.month, day.day) <= (1, 10)
+
+
 FIRST_LINE = "{elder}, I was thinking of you today. How are you?"
 
 GREETING = ("{elder}, this question is from {asker}. You can answer in your own words, and take your time. "
@@ -200,11 +213,14 @@ VOICE_ASK = {
 DAY_SENT = "Your day is on its way to {asker}."
 
 
-def house_words(family):
+def house_words(family, today=None):
     """Everything a house page shows that isn't the family's own."""
+    questions, starters = ROOM_QUESTIONS[RELATIONS[family["relation"] or "grandparent"][3]], CALL_STARTERS
+    if is_new_year(today or datetime.now(INDIA)):
+        questions = {**questions, "courtyard": [NEW_YEAR_QUESTION, *questions["courtyard"]]}
+        starters = [NEW_YEAR_STARTER, *starters]
     return {"name": NAMES[family["elder_lang"]], "rooms": ROOMS, "things": THINGS,
-            "questions": ROOM_QUESTIONS[RELATIONS[family["relation"] or "grandparent"][3]],
-            "photo_question": PHOTO_QUESTION, "call_starters": CALL_STARTERS,
+            "questions": questions, "photo_question": PHOTO_QUESTION, "call_starters": starters,
             "language": LANGUAGES[family["elder_lang"]][1],
             "languages": {code: names[1] for code, names in LANGUAGES.items()}}
 

@@ -653,3 +653,12 @@ def test_names_are_written_in_their_script(family, monkeypatch):
     assert "राम" in browser.get(f"/sit/{sit}").get_data(as_text=True)
     told = web.in_their_words({"elder": "Dadi", "asker": "Ram", "elder_lang": "hi-IN"}, "{elder}, Ramesh and {asker}")
     assert told == "दादी, Ramesh and राम"
+
+
+def test_the_new_year_comes_first_around_the_new_year():
+    from content import EXAMPLE, NEW_YEAR_QUESTION, NEW_YEAR_STARTER, house_words
+    for day, expected in ((web.date(2026, 12, 29), True), (web.date(2027, 1, 3), True), (web.date(2027, 3, 1), False)):
+        words = house_words(EXAMPLE, day)
+        assert (words["questions"]["courtyard"][0] == NEW_YEAR_QUESTION) is expected
+        assert (words["call_starters"][0] == NEW_YEAR_STARTER) is expected
+    assert web.ROOM_OF[NEW_YEAR_QUESTION] == "courtyard"

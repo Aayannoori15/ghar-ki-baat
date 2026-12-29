@@ -17,7 +17,7 @@ from sarvamai.core.api_error import ApiError
 import film
 import news
 import sarvam
-from content import (DAY_SAVED, DAY_SENT, EXAMPLE, GREETING, INVITE, LANGUAGES, NAMES, PHOTO_QUESTION, RECIPE_ASK,
+from content import (DAY_SAVED, DAY_SENT, EXAMPLE, GREETING, INDIA, INVITE, LANGUAGES, NAMES, PHOTO_QUESTION, RECIPE_ASK,
                      RECIPE_CHOICE, RECIPE_QUESTION, RELATIONS, ROOM_OF, ROOMS, THANKS, THINGS, WORDS, house_words,
                      questions_in_turn, VOICE_ASK)
 from store import create_tables, database, read_letter
@@ -982,7 +982,6 @@ def story_in_their_voice(key, story_id):
     return jsonify(made)
 
 
-INDIA = timezone(timedelta(hours=5, minutes=30))
 NEWS_WAIT = 180   # seconds before we stop waiting for the agent
 
 
